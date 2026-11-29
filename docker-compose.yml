@@ -84,7 +84,11 @@ services:
       additional_contexts:
         extension: ./extension
     restart: unless-stopped
-    mem_limit: 3500m   # 4 company-site agents (isolated contexts of one Chrome) + LinkedIn
+    # 2 company-site agents (isolated contexts of one Chrome) + LinkedIn. Swap capped too: with Docker's default (twice the
+    # RAM limit) this Chrome took 5 GB and emptied the WSL's swap, freezing the whole server (2026-11-29). The worker stops
+    # taking new work at 75% of mem_limit and closes the idle company-site Chrome at 90% (automation/worker/memory.py).
+    mem_limit: 2500m
+    memswap_limit: 3000m
     shm_size: 1g
     stop_grace_period: 120s
     # Only what the browser needs, no env_file: a page must never be one step from the database password or the AI keys

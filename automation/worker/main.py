@@ -10,6 +10,7 @@ from pathlib import Path
 
 import httpx
 
+from . import memory
 from .api import Api
 from .browser import Browsers
 from .captcha_server import CaptchaServer
@@ -22,7 +23,7 @@ log = logging.getLogger("worker")
 
 WORKER_ID = os.environ.get("WORKER_ID", "automation-1")
 IDLE_SECONDS = {"off": 60, "halted": 30, "outside_window": 120, "gap": 30, "empty": 20, "lane_busy": 15, "max_windows": 15, "duplicate": 2}
-ATS_IDLE_SECONDS = 1800
+ATS_IDLE_SECONDS = 600   # 10 min idle closes the company-site Chrome (was 30; memory, 2026-11-29)
 VERIFY_TIMEOUT = 150   # seconds for one "did it go out?" check
 ARTIFACT_DAYS = 30
 
@@ -36,11 +37,21 @@ class Worker:
         self.ats_last_used = 0.0
         self.running = set()
         self.session_page = None
+        self.memory_wait = {}
 
     async def lane_loop(self, lane: str) -> None:
         """Lanes are the backend's concurrency: when a lane allows two, the next claim gets the next action."""
         while not self.stopping.is_set():
             wait = 10
+            pressure = memory.level()
+            if pressure == "hard" or (pressure == "soft" and browser_of(lane) == "ats"):
+                # the container is near its memory limit: nothing new starts here until running actions give memory back
+                if self.memory_wait.get(lane) != pressure:
+                    log.warning("memory %s (%.0f%% of the limit): lane %s waits", pressure, memory.usage() * 100, lane)
+                self.memory_wait[lane] = pressure
+                await self._wait(30)
+                continue
+            self.memory_wait.pop(lane, None)
             try:
                 claimed = await self.api.post("/automation/claim", {"lane": lane, "worker": WORKER_ID})
                 action = claimed.get("action")
@@ -118,7 +129,11 @@ class Worker:
                     self.ats_last_used = time.monotonic()
                     await self.browsers.context("linkedin")
                     await self.browsers.context("ats")
-                if self.browsers.is_open("ats") and not routine_work and not self.runner.kept and not self.running and time.monotonic() - self.ats_last_used > ATS_IDLE_SECONDS:
+                idle_for = time.monotonic() - self.ats_last_used
+                if memory.level() == "hard" and self.browsers.is_open("ats") and not routine_work and not self.runner.kept and not self.running:
+                    log.warning("memory hard (%.0f%%): closing the company-site browser", memory.usage() * 100)
+                    await self.browsers.close_browser("ats")
+                elif self.browsers.is_open("ats") and not routine_work and not self.runner.kept and not self.running and idle_for > ATS_IDLE_SECONDS:
                     await self.browsers.close_browser("ats")
                 if state and not self.running and not counts.get("running_claude"):
                     await self.browsers.close_extra_pages("linkedin", {self.session_page} if self.session_page else set())

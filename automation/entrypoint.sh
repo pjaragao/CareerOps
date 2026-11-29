@@ -44,7 +44,7 @@ playwright-mcp --cdp-endpoint http://127.0.0.1:9223 --host 0.0.0.0 --port 8932 -
     --blocked-origins 'https://www.linkedin.com;https://linkedin.com' >/dev/null 2>&1 &
 # more agents on company sites in parallel (slots 2-4 on 8933-8935, 2026-11-19): same browser, each session in its own
 # fresh context (--isolated); worker/browser.py restarts them with the company-site browser
-for port in 8933 8934 8935; do
+for port in 8933; do   # 2 company-site agents since 2026-11-29 (memory); worker/browser.py ATS_SLOTS
     playwright-mcp --cdp-endpoint http://127.0.0.1:9223 --host 0.0.0.0 --port $port --allowed-hosts '*' \
         --allow-unrestricted-file-access --isolated \
         --snapshot-mode none --image-responses omit --console-level error \

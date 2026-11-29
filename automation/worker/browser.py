@@ -30,7 +30,8 @@ MCP_PORTS = {
 }
 # more company-site agents in parallel (2026-11-19: "o mais rápido possível, só o limite do servidor"): slot n on port
 # 8931 + n, each session in its own isolated context of the same Chrome
-ATS_SLOTS = 4
+# 2026-11-29: 4 → 2. With 4 agents plus LinkedIn this Chrome reached 5 GB with swap and froze the server
+ATS_SLOTS = int(os.environ.get("ATS_SLOTS", "2"))
 for _n in range(2, ATS_SLOTS + 1):
     MCP_PORTS[f"ats{_n}"] = {"port": 8931 + _n, "cdp": 9223, "blocked": "https://www.linkedin.com;https://linkedin.com",
                              "extra": LEAN_MCP + ["--isolated"]}
@@ -116,7 +117,11 @@ class Browsers:
                 Path(profile["dir"], lock).unlink(missing_ok=True)
             args = [f"--disable-extensions-except={EXTENSION}", f"--load-extension={EXTENSION}", f"--remote-debugging-port={profile['port']}",
                     "--disable-dev-shm-usage", "--no-first-run", "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
-                    "--disable-backgrounding-occluded-windows", "--disable-popup-blocking", "--window-size=1320,950"]
+                    "--disable-backgrounding-occluded-windows", "--disable-popup-blocking", "--window-size=1320,950",
+                    # memory (2026-11-29): a cap on renderer processes, a smaller JS heap per page, no back/forward cache
+                    # (pages left behind stay alive in it), a small disk cache and no GPU process (there is no GPU here)
+                    "--renderer-process-limit=6", "--js-flags=--max-old-space-size=512", "--disable-features=BackForwardCache",
+                    "--disk-cache-size=67108864", "--disable-gpu"]
             args += [a for a in os.environ.get("BROWSER_EXTRA_ARGS", "").split("|") if a]
             context = await self.playwright.chromium.launch_persistent_context(
                 profile["dir"], channel="chromium", headless=BROWSER_MODE == "headless", args=args, viewport=None,
