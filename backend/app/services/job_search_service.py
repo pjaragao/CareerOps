@@ -17,27 +17,28 @@ from app.services.skill_service import SkillService
 
 log = logging.getLogger("job_search")
 
-# Job titles that match the profile (modelagem, dados, IA, infraestrutura), most fitting group first
+# Job titles ordered by real conversion signal: Forward Deployed / Applied AI first, then BI / Analytics, FP&A / FinOps, and Infrastructure niche
 GROUPS = [
-    {"id": "financas", "label": "Modelagem e finanças", "remoteOkTag": "finance",
-     "titles": ["Financial Modeling Analyst", "Financial Modeling Manager", "Project Finance Analyst", "Project Finance Associate",
-                "Infrastructure Finance Analyst", "FP&A Manager", "Senior FP&A Analyst", "Valuation Analyst",
-                "Financial Analyst Renewable Energy", "Pricing Manager"],
-     "combo": '("financial modeling" OR "project finance" OR "infrastructure finance" OR "FP&A")'},
-    {"id": "dados", "label": "Dados e forecasting", "remoteOkTag": "data-science",
-     "titles": ["Forecasting Analyst", "Demand Forecasting Data Scientist", "Data Scientist Time Series", "Quantitative Analyst Energy",
-                "Analytics Engineer", "Senior Data Analyst Finance", "Business Intelligence Manager"],
-     "combo": '("forecasting" OR "time series") AND ("data scientist" OR "analyst")'},
-    {"id": "ia", "label": "IA aplicada", "remoteOkTag": "ai",
-     "titles": ["AI Engineer", "Applied AI Engineer", "LLM Engineer", "AI Agent Developer", "AI Solutions Engineer",
-                "Forward Deployed Engineer", "Forward Deployment Engineer", "AI Automation Engineer", "Finance Automation Lead",
-                "Solutions Engineer Fintech"],
-     "combo": '("AI engineer" OR "LLM engineer" OR "applied AI" OR "AI automation" OR "forward deployed engineer" OR "forward deployment engineer")'},
-    {"id": "nicho", "label": "Nicho: infraestrutura", "remoteOkTag": "finance",
+    {"id": "ia", "label": "AI, Forward Deployed & Automação", "remoteOkTag": "ai",
+     "titles": ["Forward Deployed Engineer", "Forward Deployed AI Engineer", "Forward Deployment Engineer",
+                "AI Solutions Engineer", "Applied AI Engineer", "AI Integration Engineer", "Agentic AI Engineer",
+                "LLM Evaluation Engineer", "AI Engineer", "AI Automation Engineer"],
+     "combo": '("forward deployed" OR "AI engineer" OR "AI solutions" OR "applied AI" OR "LLM engineer" OR "AI automation" OR "AI deployment" OR "agentic" OR "AI integration")'},
+    {"id": "dados", "label": "BI, Data Analysis & Analytics", "remoteOkTag": "data-science",
+     "titles": ["Business Intelligence Analyst", "Senior BI Analyst", "BI Manager", "Data Analyst", "Senior Data Analyst",
+                "Analytics Engineer", "Financial Data Analyst", "Revenue Analytics Analyst", "Power BI Specialist",
+                "Decision Science Analyst", "Forecasting Data Scientist"],
+     "combo": '("business intelligence" OR "BI analyst" OR "data analyst" OR "analytics engineer" OR "financial data analyst" OR "Power BI" OR "forecasting" OR "decision science" OR "revenue analytics")'},
+    {"id": "financas", "label": "FP&A, FinOps & Finanças", "remoteOkTag": "finance",
+     "titles": ["Senior FP&A Analyst", "FP&A Manager", "Financial Modeling Analyst", "Strategic Finance Lead",
+                "Finance Automation Lead", "FinOps Analyst", "FinOps Lead", "Commercial Finance Manager",
+                "Head of Finance", "Finance Director", "Pricing Strategy Manager"],
+     "combo": '("FP&A" OR "financial modeling" OR "strategic finance" OR "finance automation" OR "FinOps" OR "head of finance" OR "finance director" OR "commercial finance" OR "pricing")'},
+    {"id": "nicho", "label": "Infraestrutura, Energia & Saneamento", "remoteOkTag": "finance",
      "titles": ["Utility Rate Analyst", "Water Infrastructure Financial Analyst", "Infrastructure Advisory Consultant",
-                "PPP Financial Advisor", "Concessions Financial Advisor", "Climate Finance Analyst", "Sustainable Infrastructure Analyst",
-                "Development Finance Consultant", "Energy Transition Financial Analyst"],
-     "combo": '("utility rate" OR "PPP" OR "concessions" OR "infrastructure advisory" OR "climate finance")'},
+                "PPP Financial Advisor", "Concessions Financial Advisor", "Climate Finance Analyst",
+                "Development Finance Consultant", "Energy Transition Financial Analyst", "Infrastructure Data Analyst"],
+     "combo": '("utility rate" OR "PPP" OR "concessions" OR "infrastructure advisory" OR "climate finance" OR "water infrastructure" OR "energy transition")'},
 ]
 
 # Where to look: remote jobs that accept someone living in Brazil pass the eligibility check; visa modes are for moving
@@ -57,11 +58,11 @@ MODES = [
      "atsTerms": '("visa sponsorship" OR "H-1B")'},
 ]
 
-# Every day each group in both remote modes; in rotation, two visa searches are added (see round_for)
-DAILY = [("financas", "remoto-br"), ("ia", "remoto-br"), ("nicho", "remoto-br"), ("dados", "remoto-br"),
-         ("financas", "remoto-latam"), ("ia", "remoto-latam"), ("nicho", "remoto-latam"), ("dados", "remoto-latam")]
-ROTATION = {0: [("financas", "visto-eu"), ("ia", "visto-eu")], 1: [("nicho", "visto-eu"), ("dados", "visto-eu")],
-            2: [("financas", "visto-us"), ("ia", "visto-us")], 3: [("financas", "visto-eu"), ("ia", "visto-eu")]}
+# Every day each group in both remote modes (IA and BI/Dados first); in rotation, two visa searches are added (see round_for)
+DAILY = [("ia", "remoto-br"), ("ia", "remoto-latam"), ("dados", "remoto-br"), ("dados", "remoto-latam"),
+         ("financas", "remoto-br"), ("financas", "remoto-latam"), ("nicho", "remoto-br"), ("nicho", "remoto-latam")]
+ROTATION = {0: [("ia", "visto-eu"), ("dados", "visto-eu")], 1: [("financas", "visto-eu"), ("nicho", "visto-eu")],
+            2: [("ia", "visto-us"), ("financas", "visto-us")], 3: [("ia", "visto-eu"), ("dados", "visto-us")]}
 RECENT_SECONDS = 172800   # f_TPR: the last 48 hours, as in the "Só recentes" switch of the tab
 
 # The place LinkedIn writes on the card/ad, per mode. The search address asks for a place, but LinkedIn often ignores it
@@ -129,6 +130,27 @@ def recent(posted: Optional[str], at: Optional[datetime] = None) -> bool:
 
 def _mode(search_slug: Optional[str]) -> Optional[str]:
     return (search_slug or "").split(":")[1] if ":" in (search_slug or "") else None
+
+
+def compact_jd(text: Optional[str], max_chars: int = 4500, head: int = 3000, tail: int = 1500) -> str:
+    """Keep the opening role overview and footer requirements/location/visa text while trimming token bloat."""
+    raw = (text or "").strip()
+    if len(raw) <= max_chars:
+        return raw
+    return raw[:head].rstrip() + "\n...\n" + raw[-tail:].lstrip()
+
+
+def _triage_candidate_digest(resume_text: Optional[str], max_chars: int = 1200) -> str:
+    """Extract a compact candidate highlight instead of sending the full 12KB CV alongside triage's Core Career Pillars."""
+    lines = [re.sub(r"\s+", " ", line).strip() for line in (resume_text or "").splitlines() if line.strip()]
+    picked: List[str] = []
+    size = 0
+    for line in lines:
+        if size + len(line) + 1 > max_chars:
+            break
+        picked.append(line)
+        size += len(line) + 1
+    return "\n".join(picked)[:max_chars]
 
 
 class JobSearchService:
@@ -329,8 +351,8 @@ class JobSearchService:
         floors = {"USD": pay.get("abroad_usd_monthly"), "EUR": pay.get("abroad_eur_monthly"), "BRL": pay.get("brazil_brl_monthly")}
         triage = await SkillService.run_skill("jobs/triage.md", {
             "job_title": job.get("job_title") or "", "company": job.get("company") or "", "location": job.get("location") or "",
-            "job_description": (job.get("description") or "")[:8000], "floors": floors,
-            "candidate": ProfileService.get_resume_base("en")[:12000]})
+            "job_description": compact_jd(job.get("description"), max_chars=4500, head=3000, tail=1500), "floors": floors,
+            "candidate": _triage_candidate_digest(ProfileService.get_resume_base("en"), max_chars=1200)})
         if not isinstance(triage, dict) or triage.get("error") or "score" not in triage:
             raise ValueError(f"no triage answer: {triage}")
         triage["score"] = max(0, min(100, int(triage.get("score") or 0)))

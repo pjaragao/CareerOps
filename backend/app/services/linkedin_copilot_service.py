@@ -591,7 +591,7 @@ class LinkedInCopilotService:
         todo = [c for c in clean if c["profile_url"] not in known]
         results = {url: row for url, row in known.items()}
         if todo:
-            ai = await _skill("linkedin/prospect_batch.md", {"people": todo, "topic": (topic or "").strip()[:600]})
+            ai = await _skill("linkedin/prospect_batch.md", {"people": todo, "topic": (topic or "").strip()[:600]}, model_key="ai_model_optimizer")
             for item in ai.get("people", []):
                 try:
                     person = todo[int(item.get("i"))]

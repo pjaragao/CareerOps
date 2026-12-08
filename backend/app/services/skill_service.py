@@ -41,13 +41,22 @@ class SkillService:
     _env.globals["line_of_thought"] = _line_of_thought.__func__
 
     # Skills that write text people will read use the "writing" model; the rest use the default one
-    WRITING_SKILLS = {"jobs/resume.md", "resumes/improve.md", "jobs/cover_letter.md", "jobs/outreach.md", "interview/stories.md", "interview/simulate.md"}
+    WRITING_SKILLS = {
+        "jobs/resume.md", "resumes/improve.md", "jobs/cover_letter.md", "jobs/outreach.md",
+        "interview/stories.md", "interview/simulate.md",
+        "linkedin/engagement_comment.md", "linkedin/engagement_reply.md", "linkedin/reply_followup.md",
+        "linkedin/prospect_note.md", "linkedin/prospect_message.md", "linkedin/inbox_assist.md",
+    }
 
     # Documents: written by Claude Sonnet 5.5 medium through the Claude CLI shim (AIService.get_document_provider)
-    DOCUMENT_SKILLS = {"jobs/resume.md", "jobs/cover_letter.md", "jobs/cv_review.md", "resumes/improve.md", "resumes/ats_review.md"}
+    DOCUMENT_SKILLS = {"jobs/resume.md", "jobs/cover_letter.md", "resumes/improve.md"}
 
-    # Form answers left over after the deterministic mapper: one small call on Claude Haiku 5.5 through the same shim
-    FORM_SKILLS = {"linkedin/easy_apply.md": "claude-haiku-5-5"}
+    # Review & form JSON checks: routed to Claude Haiku 5.5 (or Hermes when forms engine = hermes) to save tokens
+    FORM_SKILLS = {
+        "linkedin/easy_apply.md": "claude-haiku-5-5",
+        "jobs/cv_review.md": "claude-haiku-5-5",
+        "resumes/ats_review.md": "claude-haiku-5-5",
+    }
 
     # Skills whose text reaches other people: they go through the content guard (config/automation.yml)
     OUTGOING_SKILLS = {
@@ -94,7 +103,7 @@ class SkillService:
             "resumes": "optimizer",
             "interview": "interview",
             "analytics": "optimizer",
-            "linkedin": "outreach"
+            "linkedin": "optimizer"
         }
         
         target_domain = domain_mapping.get(domain, domain)

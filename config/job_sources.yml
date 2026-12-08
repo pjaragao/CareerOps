@@ -4,33 +4,48 @@
 # boards point to. Add one here (kind + slug, or the url of any of its jobs) or paste a link in Pesquisar vagas → Fontes.
 # A board that stops answering is marked "gone" and its company tried on the other ATS again.
 companies:
-  # Applied AI and developer tools (many hire remote in LATAM or sponsor visas)
+  # Recruiting, staffing and LATAM-remote agencies (user-requested + verified live boards)
+  - {kind: ashby, slug: "Scale Army Careers", company: Scale Army Careers}
+  - {kind: ashby, slug: truelogic, company: Truelogic}
+  - {kind: ashby, slug: mercor, company: Mercor}
+  - {kind: greenhouse, slug: turing, company: Turing}
+  - {kind: workable, slug: devsu, company: Devsu}
+  - {kind: lever, slug: toptal, company: Toptal}
+  - {kind: ashby, slug: oyster, company: Oyster}
+  - {kind: ashby, slug: terminal, company: Terminal}
+  - {kind: greenhouse, slug: invisible, company: Invisible}
+  - {kind: greenhouse, slug: remote, company: Remote}
+  - {kind: greenhouse, slug: vtex, company: VTEX}
+  # Forward Deployed AI, enterprise AI and developer tools (many hire remote in LATAM or sponsor visas)
+  - {kind: lever, slug: palantir, company: Palantir}
   - {kind: greenhouse, slug: anthropic, company: Anthropic}
   - {kind: greenhouse, slug: scaleai, company: Scale AI}
   - {kind: greenhouse, slug: databricks, company: Databricks}
+  - {kind: greenhouse, slug: gleanwork, company: Glean}
   - {kind: greenhouse, slug: vercel, company: Vercel}
   - {kind: greenhouse, slug: gitlab, company: GitLab}
   - {kind: greenhouse, slug: grafanalabs, company: Grafana Labs}
-  - {kind: greenhouse, slug: fivetran, company: Fivetran}
   - {kind: greenhouse, slug: datadog, company: Datadog}
   - {kind: greenhouse, slug: airtable, company: Airtable}
   - {kind: greenhouse, slug: sourcegraph91, company: Sourcegraph}
-  - {kind: greenhouse, slug: turing, company: Turing}
   - {kind: greenhouse, slug: mozilla, company: Mozilla}
   - {kind: greenhouse, slug: wikimedia, company: Wikimedia Foundation}
   - {kind: ashby, slug: openai, company: OpenAI}
   - {kind: ashby, slug: cohere, company: Cohere}
   - {kind: ashby, slug: langchain, company: LangChain}
   - {kind: ashby, slug: n8n, company: n8n}
+  - {kind: ashby, slug: baseten, company: Baseten}
+  - {kind: ashby, slug: fireworks, company: Fireworks AI}
+  - {kind: ashby, slug: anyscale, company: Anyscale}
   - {kind: ashby, slug: modal, company: Modal}
   - {kind: ashby, slug: perplexity, company: Perplexity}
+  - {kind: ashby, slug: elevenlabs, company: ElevenLabs}
   - {kind: ashby, slug: supabase, company: Supabase}
   - {kind: ashby, slug: posthog, company: PostHog}
   - {kind: ashby, slug: replit, company: Replit}
   - {kind: ashby, slug: notion, company: Notion}
   - {kind: ashby, slug: linear, company: Linear}
   - {kind: ashby, slug: zapier, company: Zapier}
-  - {kind: ashby, slug: airbyte, company: Airbyte}
   - {kind: ashby, slug: pinecone, company: Pinecone}
   - {kind: ashby, slug: weaviate, company: Weaviate}
   - {kind: ashby, slug: writer, company: Writer}
@@ -39,9 +54,18 @@ companies:
   - {kind: ashby, slug: harvey, company: Harvey}
   - {kind: ashby, slug: runway, company: Runway}
   - {kind: ashby, slug: vanta, company: Vanta}
-  - {kind: ashby, slug: oyster, company: Oyster}
   - {kind: workable, slug: huggingface, company: Hugging Face}
-  # Finance, fintech and finance AI (FP&A, modeling, strategic finance)
+  # BI, data analytics, modern data stack, FP&A, FinOps and fintech
+  - {kind: greenhouse, slug: anaplan, company: Anaplan}
+  - {kind: greenhouse, slug: fivetran, company: Fivetran}
+  - {kind: greenhouse, slug: sigmacomputing, company: Sigma Computing}
+  - {kind: greenhouse, slug: carta, company: Carta}
+  - {kind: greenhouse, slug: mercury, company: Mercury}
+  - {kind: greenhouse, slug: gusto, company: Gusto}
+  - {kind: ashby, slug: hex, company: Hex}
+  - {kind: ashby, slug: omni, company: Omni}
+  - {kind: ashby, slug: airbyte, company: Airbyte}
+  - {kind: ashby, slug: mosaic, company: Mosaic}
   - {kind: ashby, slug: rogo, company: Rogo}
   - {kind: ashby, slug: ramp, company: Ramp}
   - {kind: greenhouse, slug: brex, company: Brex}

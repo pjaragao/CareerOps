@@ -60,8 +60,8 @@ TASKS = {
     "default": "Tarefas usuais (extração, pontuação, análise)",
 }
 DEFAULT_MODELS = {
-    "posts": "gemini-4-argon-high",
-    "style": "gemini-4-argon-medium",
+    "posts": "gemini-4-argon-medium",
+    "style": "gemini-3.8-flash-low",
     "writing": "gemini-3.8-flash-medium",
     "default": "gemini-3.8-flash-low",
 }

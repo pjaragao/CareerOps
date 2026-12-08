@@ -161,6 +161,8 @@ def test_wwr_reads_the_category_feeds_when_the_main_one_fails(monkeypatch):
     ("https://jobs.lever.co/megaport/7658c6d8", ("lever", "megaport")),
     ("https://jobs.eu.lever.co/symphony/5d4ed3a5/apply", ("lever", "eu:symphony")),
     ("https://jobs.ashbyhq.com/Citizen%20Health/eaa76517", ("ashby", "Citizen Health")),
+    ("https://jobs.ashbyhq.com/Scale%20Army%20Careers?departmentId=2657776b-bf6a-416b-b736-23626cd9e0ab&utm_source=LinkedInPost", ("ashby", "Scale Army Careers")),
+    ("https://jobs.ashbyhq.com/truelogic?utm_source=JLGeqe1kB2", ("ashby", "truelogic")),
     ("https://jobs.smartrecruiters.com/Sportradar/744000160916289-staff", ("smartrecruiters", "Sportradar")),
     ("https://adesso1.recruitee.com/o/senior-ai-engineer", ("recruitee", "adesso1")),
     ("https://apply.workable.com/huggingface/j/ABC/", ("workable", "huggingface")),
@@ -213,9 +215,34 @@ def test_the_filter_keeps_what_can_be_done_from_brazil(job, keep, mode, reason):
 
 def test_families_follow_the_search_groups():
     assert filters.family("Senior FP&A Manager") == "financas"
+    assert filters.family("FinOps Lead") == "financas"
     assert filters.family("Forward Deployed Engineer") == "ia"
+    assert filters.family("AI Solutions Engineer") == "ia"
+    assert filters.family("Senior Business Intelligence Analyst") == "dados"
+    assert filters.family("Power BI Specialist") == "dados"
     assert filters.family("Demand Forecasting Data Scientist") == "dados"
     assert filters.family("PPP Financial Advisor") == "nicho"
+
+
+def test_affinity_prioritizes_forward_deployed_and_bi_fpa_profiles():
+    fde = filters.judge(mk(title="Forward Deployed AI Engineer"))
+    fpa = filters.judge(mk(title="Senior FP&A Analyst"))
+    bi = filters.judge(mk(title="Business Intelligence Analyst"))
+    quant = filters.judge(mk(title="Statistician"))
+    assert fde.keep and fpa.keep and bi.keep and quant.keep
+    assert fde.affinity > bi.affinity > quant.affinity
+    assert fpa.affinity > quant.affinity
+
+
+def test_job_sources_catalog_has_recruiting_boards_without_duplicates():
+    import yaml
+    from pathlib import Path
+    cfg = yaml.safe_load((Path(__file__).resolve().parents[2] / "config" / "job_sources.yml").read_text(encoding="utf-8"))
+    companies = cfg["companies"]
+    pairs = [(c["kind"], c["slug"]) for c in companies]
+    assert len(pairs) == len(set(pairs)), "config/job_sources.yml has duplicate (kind, slug) entries"
+    assert ("ashby", "Scale Army Careers") in pairs
+    assert ("ashby", "truelogic") in pairs
 
 
 # ── Into the funnel ──────────────────────────────────────────────────────

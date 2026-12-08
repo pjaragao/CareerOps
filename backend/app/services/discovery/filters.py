@@ -18,19 +18,30 @@ from app.services.discovery.sources import Job
 
 # title → family (the groups of the LinkedIn search), most specific first
 FAMILIES = [
-    ("nicho", r"utility rate|\bppp\b|concession|infrastructure (advisory|finance)|climate finance|sustainable (infrastructure|finance)|"
+    ("nicho", r"utility rate|\bppp\b|concession|infrastructure (advisory|finance|data)|climate finance|sustainable (infrastructure|finance)|"
               r"development finance|energy transition|water (infrastructure|utility|resources)|renewable|power (markets?|purchase)|\bppa\b"),
-    ("financas", r"financial model|fp&a|fp ?& ?a|\bfpa\b|project finance|corporate finance|strategic finance|valuation|"
-                 r"financial (analyst|planning|manager|controller|lead|director)|finance (manager|director|lead|analyst|business partner|transformation|automation)|"
-                 r"investment (analyst|associate|manager)|\bcfo\b|head of finance|pricing (manager|analyst|lead|strategy)|treasury|"
-                 r"m&a|deal (advisory|analyst)|transaction (services|advisory)|cost manag"),
-    ("ia", r"\bai\b|a\.i\.|artificial intelligence|\bllm|genai|gen ai|generative|machine learning|\bml\b|mlops|forward[- ]deploy|"
-           r"solutions? (engineer|architect)|automation (engineer|lead|architect)|ai agents?|agentic|agents? (engineer|developer)|"
-           r"prompt engineer|applied scien"),
-    ("dados", r"data scien|forecast|time series|analytics engineer|data (analyst|engineer|lead|manager)|business intelligence|\bbi\b|"
-              r"quantitative|\bquant\b|decision scien|econometric|statistic"),
+    ("ia", r"\bai\b|a\.i\.|artificial intelligence|\bllm\b|llms|llmops|\bgenai\b|gen ai|generative|machine learning|\bml\b|mlops|"
+           r"forward[- ]deploy\w*|deployment engineer|implementation engineer|client engineering|"
+           r"solutions? (engineer|architect)|ai (solutions?|integration|deployment|platform|systems?|automation|agents?)|"
+           r"eval(uation)? engineer|agentic|agents? (engineer|developer)|workflow automation|enterprise ai|n8n|prompt engineer|applied scien"),
+    ("dados", r"business intelligence|\bbi\b|power ?bi|looker|tableau|data analy\w*|analytics engineer|financial data|revenue analy\w*|"
+              r"reporting analyst|sql analyst|decision scien\w*|data scien|forecast|time series|quantitative|\bquant\b|econometric|statistic"),
+    ("financas", r"financial model|fp&a|fp ?& ?a|\bfpa\b|finops|strategic finance|commercial finance|revenue operations|revops|"
+                 r"finance (automation|transformation|systems?|manager|director|lead|analyst|business partner)|project finance|corporate finance|"
+                 r"valuation|financial (analyst|planning|manager|controller|lead|director)|investment (analyst|associate|manager)|"
+                 r"\bcfo\b|head of finance|pricing (manager|analyst|lead|strategy)|treasury|m&a|deal (advisory|analyst)|transaction (services|advisory)|cost manag"),
 ]
 _FAMILY_RE = [(g, re.compile(p, re.I)) for g, p in FAMILIES]
+_HIGH_FIT_FDE = re.compile(
+    r"forward[- ]deploy\w*|ai solutions|applied ai|ai deployment|ai integration|agentic|llm eval|enterprise ai|"
+    r"solutions? (engineer|architect)|deployment engineer|implementation engineer",
+    re.I,
+)
+_HIGH_FIT_BI_FPA = re.compile(
+    r"fp&a|fp ?& ?a|financial model|finops|business intelligence|\bbi\b|power ?bi|data analy\w*|analytics engineer|"
+    r"strategic finance|finance automation|revenue analytics",
+    re.I,
+)
 # not the profile, whatever the family word: too junior, or another trade
 _NOT_FOR_YOU = re.compile(
     r"\bintern(ship)?\b|\bjunior\b|\bjr\.?\b|\btrainee\b|graduate|working student|werkstudent|est[aá]gi|apprentice|praktik|"
@@ -158,5 +169,5 @@ def judge(job: Job) -> Verdict:
         return Verdict(False, why, group)
     affinity = {"remoto-br": 3, "remoto-latam": 3, "brasil-local": 2, "visto-eu": 1, "visto-us": 0}.get(mode, 0)
     affinity += 2 if re.search(r"senior|sr\.?|lead|principal|staff|head|manager|director", title, re.I) else 0
-    affinity += 1 if group in ("financas", "ia") else 0
+    affinity += 3 if _HIGH_FIT_FDE.search(title) else (2 if _HIGH_FIT_BI_FPA.search(title) else (1 if group in ("financas", "ia", "dados") else 0))
     return Verdict(True, "", group, mode, affinity)

@@ -71,6 +71,7 @@ class JobPipelineService:
     @staticmethod
     async def check_eligibility(job_id: int) -> dict:
         """AI reading of the ad; stored on the job. Raises when the AI gives no usable answer (checked again later)."""
+        from app.services.job_search_service import compact_jd
         job = JobService.get_job_by_id(job_id)
         if not job:
             raise ValueError("job not found")
@@ -79,7 +80,7 @@ class JobPipelineService:
             "job_title": job.get("job_title") or "",
             "company": job.get("company") or "",
             "location": job.get("location") or "",
-            "job_description": (job.get("description") or "")[:12000],
+            "job_description": compact_jd(job.get("description"), max_chars=5000, head=3200, tail=1800),
         })
         status = (result or {}).get("status")
         if status not in STATUSES:

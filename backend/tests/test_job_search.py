@@ -54,7 +54,28 @@ def test_rounds_cover_every_group_remote_and_rotate_visas(db):
 def test_forward_deployed_engineer_is_searched_with_ai_engineer(db, sql):
     Search.ensure_seeds()
     ia = next(s for s in Search.list_searches() if s["slug"] == "ia:remoto-br")
-    assert '"forward deployed engineer"' in ia["keywords"] and '"AI engineer"' in ia["keywords"]
+    dados = next(s for s in Search.list_searches() if s["slug"] == "dados:remoto-br")
+    assert '"forward deployed"' in ia["keywords"] and '"AI engineer"' in ia["keywords"]
+    assert '"business intelligence"' in dados["keywords"] and '"data analyst"' in dados["keywords"]
+
+
+def test_triage_sends_compact_digest_and_trimmed_jd(db, monkeypatch):
+    from app.services.profile_service import ProfileService
+    captured = {}
+
+    async def run_skill(path, context, response_format="json"):
+        captured["path"] = path
+        captured["context"] = context
+        return {"score": 88, "reason": "FDE AI fit", "employer_market": "intl", "salary_flag": None}
+
+    monkeypatch.setattr(job_search_service.SkillService, "run_skill", staticmethod(run_skill))
+    monkeypatch.setattr(ProfileService, "get_resume_base", staticmethod(lambda lang="en": ("# Lead AI\n- Built evals\n" * 400)))
+    big_jd = ("Intro role summary. " * 250) + " Must be open to LATAM remote."
+    out = asyncio.run(Search._read({"job_title": "Forward Deployed AI Engineer", "company": "Truelogic", "location": "Remote", "description": big_jd}))
+    assert out["score"] == 88 and captured["path"] == "jobs/triage.md"
+    assert len(captured["context"]["candidate"]) <= 1200
+    assert len(captured["context"]["job_description"]) <= 4520
+    assert "Must be open to LATAM remote." in captured["context"]["job_description"]
 
 
 def test_seeds_update_the_keywords_but_keep_enabled(db, sql):

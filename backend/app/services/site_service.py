@@ -149,10 +149,11 @@ class SiteService:
 
 # ── Texts written once and reused (token plan, phase 3; table automation_text_cache) ──
 ARCHETYPES = (   # job families that share one approved CV per language; anything else gets its own CV
-    ("ai_engineering", re.compile(r"\b(ai|ml|llm|genai|gen ai|machine learning|generative|agentic|agents?|mlops|forward deployed|"
+    ("ai_engineering", re.compile(r"\b(ai|ml|llm|genai|gen ai|machine learning|generative|agentic|agents?|mlops|forward[- ]deploy\w*|"
+                                  r"solutions?\s+(engineer|architect)|deployment\s+engineer|implementation\s+engineer|"
                                   r"artificial intelligence|intelig[eê]ncia artificial|ia gen)\b", re.I)),
-    ("data", re.compile(r"\b(data scientist|data engineer|data analyst|analytics|business intelligence|bi analyst|cientista de dados)\b", re.I)),
-    ("finance", re.compile(r"\b(fp&a|fp & a|finance|financial|controller|controlling|cfo|treasury|valuation|investment|m&a|"
+    ("data", re.compile(r"\b(data scientist|data engineer|data analyst|analytics engineer|analytics|business intelligence|\bbi\b|power ?bi|cientista de dados)\b", re.I)),
+    ("finance", re.compile(r"\b(fp&a|fp & a|finops|strategic finance|finance|financial|controller|controlling|cfo|treasury|valuation|investment|m&a|"
                            r"corporate development|financeiro|finan[cç]as)\b", re.I)),
     ("infrastructure", re.compile(r"\b(infrastructure|project finance|water|wastewater|utility|utilities|energy|cost manager|"
                                   r"project controls?|saneamento|infraestrutura)\b", re.I)),
