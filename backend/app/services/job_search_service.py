@@ -6,7 +6,7 @@ import logging
 import re
 import time
 from datetime import date, datetime, timedelta, timezone
-from typing import List, Optional
+from typing import Dict, List, Optional
 from urllib.parse import urlencode
 
 from psycopg2.extras import Json
@@ -402,6 +402,13 @@ class JobSearchService:
     _model_out_until = 0.0
     MODEL_OUT = re.compile(r"cota|esgotad|quota|rate.?limit|usage limit|session limit|\b429\b|\b5\d\d\b", re.I)
     MODEL_OUT_MINUTES = 20
+    # a refusal about this one request, not the model: Hermes' 409 (queue_full, a session still busy) or an answer that was
+    # not JSON. It comes wrapped in the shim's 502, which MODEL_OUT alone took for "the model is down" and paused every job
+    # for 20 min, while the same job came back first each time (2026-12-08: job 2743 held 208 jobs for a day)
+    ONE_JOB = re.compile(r"\b409\b|queue_full|session_active_turn|admission_conflict|not valid JSON", re.I)
+    # a job whose reading failed steps aside for a while, so the next ones are read
+    _job_failed_until: Dict[int, float] = {}
+    JOB_RETRY_MINUTES = 120
 
     @staticmethod
     def _model_out() -> bool:
@@ -410,6 +417,8 @@ class JobSearchService:
     @staticmethod
     def _note_failure(exc: Exception) -> bool:
         """True (and a pause) when the failure says the model is out of quota or down."""
+        if JobSearchService.ONE_JOB.search(str(exc)):
+            return False
         if JobSearchService.MODEL_OUT.search(str(exc)):
             JobSearchService._model_out_until = time.time() + JobSearchService.MODEL_OUT_MINUTES * 60
             log.warning("job reading paused for %s min: the model is out (%s)", JobSearchService.MODEL_OUT_MINUTES, str(exc)[:160])
@@ -418,17 +427,23 @@ class JobSearchService:
 
     @staticmethod
     def triage_pending(limit: int = 10) -> int:
-        """Up to `limit` jobs waiting for their first reading, newest ad first (blocking: call it from a thread)."""
+        """Up to `limit` jobs waiting for their first reading, newest first (the ad's date, or when it was found when the source
+        gives none), except the ones whose reading failed in the last JOB_RETRY_MINUTES (blocking: call it from a thread)."""
         done = 0
         if JobSearchService._model_out():
             return 0
-        for job in _rows("""SELECT * FROM public.job_listings WHERE status = 'discovered' AND triage_score IS NULL
-                             ORDER BY posted_at DESC NULLS LAST, created_at DESC LIMIT %s""", (limit,)):
+        now = time.time()
+        failed = JobSearchService._job_failed_until
+        for k in [k for k, until in failed.items() if until <= now]:
+            del failed[k]
+        for job in _rows("""SELECT * FROM public.job_listings WHERE status = 'discovered' AND triage_score IS NULL AND NOT (id = ANY(%s))
+                             ORDER BY COALESCE(posted_at, created_at) DESC, created_at DESC LIMIT %s""", (list(failed), limit)):
             try:
                 asyncio.run(JobSearchService._triage_one(job))
                 done += 1
             except Exception as e:
                 log.warning("job %s not triaged: %s", job["id"], e)
+                failed[job["id"]] = time.time() + JobSearchService.JOB_RETRY_MINUTES * 60
                 if JobSearchService._note_failure(e):
                     break
         if done:

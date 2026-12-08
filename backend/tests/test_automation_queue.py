@@ -888,9 +888,35 @@ def test_an_out_of_quota_model_stops_the_job_reading_at_once(db, monkeypatch):
         raise RuntimeError("no triage answer: {'error': 'Error: Error code: 502 - agy: cota do modelo gemini-3.8-flash-low esgotada'}")
     monkeypatch.setattr(J, "_triage_one", staticmethod(out))
     monkeypatch.setattr(J, "_model_out_until", 0.0)
+    monkeypatch.setattr(J, "_job_failed_until", {})
     monkeypatch.setattr("app.services.job_search_service._rows", lambda sql, params=(): [{"id": 1}, {"id": 2}, {"id": 3}])
     assert J.triage_pending() == 0 and calls == [1]          # stopped at the first failure
     assert J.triage_pending() == 0 and calls == [1]          # and the next ticks skip it for a while
+
+
+def test_one_job_refused_by_hermes_steps_aside_without_pausing_the_rest(db, monkeypatch):
+    """2026-12-08: Hermes answered 409 queue_full for one job's eligibility (wrapped in the shim's 502). That paused every
+    reading for 20 min and the same job came first again each time: 208 jobs waited for a day."""
+    from app.services.job_search_service import JobSearchService as J
+    calls, seen_skip = [], []
+
+    async def one(job):
+        calls.append(job["id"])
+        if job["id"] == 1:
+            raise RuntimeError("no eligibility answer: {'error': 'Error: Error code: 502 - hermes: Hermes HTTP 409 queue_full'}")
+
+    def rows(sql, params=()):
+        if "triage_score IS NULL" not in sql:
+            return []
+        seen_skip.append(list(params[0]))
+        return [{"id": i} for i in (1, 2, 3) if i not in params[0]]
+    monkeypatch.setattr(J, "_triage_one", staticmethod(one))
+    monkeypatch.setattr(J, "propose_ready", staticmethod(lambda: 0))
+    monkeypatch.setattr(J, "_model_out_until", 0.0)
+    monkeypatch.setattr(J, "_job_failed_until", {})
+    monkeypatch.setattr("app.services.job_search_service._rows", rows)
+    assert J.triage_pending() == 2 and calls == [1, 2, 3] and not J._model_out()   # the others were read, no pause
+    assert J.triage_pending() == 2 and calls[3:] == [2, 3] and seen_skip[-1] == [1]  # and job 1 waits its turn
 
 
 def test_the_ai_engine_is_chosen_per_kind_of_work(db, monkeypatch):

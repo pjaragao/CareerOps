@@ -52,19 +52,43 @@ def _hermes_env() -> dict:
     return out
 
 
+def _hermes_nonce() -> str:
+    """Hermes keys a chat session on the system prompt + first message. The same prompt sent again (a retry of the same job)
+    joined that session's queue, which filled and then refused every later call with 409 queue_full (2026-12-08: one job's
+    eligibility check, retried every 20 min, held the whole triage). A request id at the END keeps every call its own
+    session while the long prefix stays cacheable."""
+    import uuid
+    return f"\n\n(request id {uuid.uuid4().hex[:12]}; ignore it)"
+
+
+def _hermes_post(url: str, key: str, body: dict) -> dict:
+    """POST to Hermes; an HTTP error says its code and Hermes' own reason (queue_full, session_active_turn...)."""
+    import urllib.error
+    import urllib.request
+    req = urllib.request.Request(url.rstrip("/") + "/v1/chat/completions", data=json.dumps(body).encode("utf-8"), method="POST",
+                                 headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+    with _hermes_slots:
+        try:
+            with urllib.request.urlopen(req, timeout=HERMES_TIMEOUT) as res:
+                return json.loads(res.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            try:
+                reason = (json.loads(e.read().decode("utf-8", "replace")).get("error") or {}).get("code") or ""
+            except Exception:
+                reason = ""
+            raise RuntimeError(f"Hermes HTTP {e.code}{' ' + reason if reason else ''}") from None
+
+
 def run_hermes(prompt: str) -> str:
     import urllib.request
     env = _hermes_env()
     url, key = env.get("CAREEROPS_HERMES_URL"), env.get("CAREEROPS_HERMES_KEY")
     if not url or not key:
         raise RuntimeError("Hermes not configured (CAREEROPS_HERMES_URL/KEY in the runner env)")
-    body = {"model": "hermes-agent", "messages": [{"role": "system", "content": HERMES_RULES}, {"role": "user", "content": prompt}],
+    body = {"model": "hermes-agent", "messages": [{"role": "system", "content": HERMES_RULES},
+                                                  {"role": "user", "content": prompt + _hermes_nonce()}],
             "stream": False, "model_options": {"reasoning_effort": "low"}}
-    req = urllib.request.Request(url.rstrip("/") + "/v1/chat/completions", data=json.dumps(body).encode("utf-8"), method="POST",
-                                 headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
-    with _hermes_slots:
-        with urllib.request.urlopen(req, timeout=HERMES_TIMEOUT) as res:
-            data = json.loads(res.read().decode("utf-8"))
+    data = _hermes_post(url, key, body)
     text = (((data.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
     if not text:
         raise RuntimeError(f"Hermes gave no text: {str(data)[:200]}")
@@ -129,11 +153,7 @@ def run_hermes_vision(messages: list) -> str:
     msgs = [{"role": "system", "content": rules}] + [m for m in (messages or []) if isinstance(m, dict)]
     body = {"model": VISION_MODEL, "provider": VISION_PROVIDER, "messages": msgs, "stream": False,
             "model_options": {"reasoning_effort": "none"}}   # 13 s vs 15 s an image, same answers (2026-11-19)
-    req = urllib.request.Request(url.rstrip("/") + "/v1/chat/completions", data=json.dumps(body).encode("utf-8"), method="POST",
-                                 headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
-    with _hermes_slots:
-        with urllib.request.urlopen(req, timeout=HERMES_TIMEOUT) as res:
-            data = json.loads(res.read().decode("utf-8"))
+    data = _hermes_post(url, key, body)
     text = (((data.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
     if not text:
         raise RuntimeError(f"Hermes vision gave no text: {str(data)[:200]}")
