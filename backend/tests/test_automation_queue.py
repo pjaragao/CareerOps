@@ -952,3 +952,31 @@ def test_a_writer_that_answers_nothing_is_tried_again_before_it_comes_to_you(db,
     sql("UPDATE public.automation_events SET at = at - interval '11 minutes' WHERE action_id = %s", (a["id"],))
     Auto.prepare_documents()
     assert status_of(a["id"]) == "needs_user"                  # the third failure in a row comes to you
+
+
+def test_inbox_partitions_by_kind_and_syncs_recent_and_edited_comments(db, sql):
+    # Even with >200 proposed apply actions, comment/connect/follow are never starved out of inbox()
+    for i in range(205):
+        Auto.create_action("apply", f"apply:starve-{i}", f"Job {i}", f"https://www.linkedin.com/jobs/view/{5000 + i}/", {}, rank=0)
+    Auto.create_action("comment", "comment:starve-1", "Autor", "https://www.linkedin.com/feed/update/urn:li:activity:901/", {"text": "Oi"}, rank=10)
+    Auto.create_action("connect", "connect:starve-1", "Ana", "https://www.linkedin.com/in/ana-starve/", {}, rank=20)
+    Auto.create_action("follow", "follow:starve-1", "Empresa", "https://www.linkedin.com/company/x-starve/", {}, rank=30)
+
+    box = Auto.inbox()
+    assert len(box["apply"]) == 200
+    assert len(box["comment"]) == 1
+    assert len(box["connect"]) == 1
+    assert len(box["follow"]) == 1
+
+    # Recent comments (<7d) enter sync_proposals even if old ones have higher relevance, and regenerated drafts refresh proposed payloads
+    eid_new = _one(
+        "INSERT INTO public.linkedin_engagement (post_url, post_text, comment_draft, relevance, status, created_at) "
+        "VALUES ('https://www.linkedin.com/feed/update/urn:li:activity:902/', 'Post novo', 'Rascunho v1', 60, 'pending', NOW()) RETURNING id"
+    )["id"]
+    Auto.sync_proposals()
+    action = _one("SELECT * FROM public.automation_actions WHERE idempotency_key = %s", (f"comment:{eid_new}",))
+    assert action and action["payload"]["text"] == "Rascunho v1"
+    sql("UPDATE public.linkedin_engagement SET comment_draft = 'Rascunho v2' WHERE id = %s", (eid_new,))
+    Auto.sync_proposals()
+    refreshed = _one("SELECT * FROM public.automation_actions WHERE id = %s", (action["id"],))
+    assert refreshed["payload"]["text"] == "Rascunho v2" and Auto.approve(action["id"])["status"] == "queued"

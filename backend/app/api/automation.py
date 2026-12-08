@@ -152,7 +152,7 @@ async def revise(action_id: int, req: ReviseIn):
 
 
 class BatchIn(BaseModel):
-    ids: List[int] = Field(..., min_length=1, max_length=100)
+    ids: List[int] = Field(..., min_length=1, max_length=500)
     run_now: bool = False
 
 

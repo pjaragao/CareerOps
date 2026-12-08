@@ -352,13 +352,23 @@ const ApproveTab = () => {
   const selected = shown.filter((a) => picked.has(a.id));
   const pick = (id: number, on: boolean) => setPicked((prev) => { const next = new Set(prev); if (on) next.add(id); else next.delete(id); return next; });
   const done = () => { setPicked(new Set()); refresh(); };
-  const approveMany = (items: Action[], runNow = false) => {
+  const approveMany = async (items: Action[], runNow = false) => {
     const how = runNow ? ' e executar agora' : '';
     if (!selected.length && items.length > 1 && !confirm(`Aprovar${how} as ${items.length} da lista?`)) return;
     const missing = items.filter((a) => a.kind === 'comment' && !a.payload.text);
-    auto.approveBatch(items.filter((a) => !missing.includes(a)).map((a) => a.id), runNow)
-      .then((r) => { if (r.refused.length) setActionError(`${r.refused.length} não aprovado(s): revise um a um.`); done(); })
-      .catch((e) => setActionError(errorText(e)));
+    const ids = items.filter((a) => !missing.includes(a)).map((a) => a.id);
+    if (!ids.length) return;
+    try {
+      let refusedCount = 0;
+      for (let i = 0; i < ids.length; i += 100) {
+        const res = await auto.approveBatch(ids.slice(i, i + 100), runNow);
+        refusedCount += res.refused.length;
+      }
+      if (refusedCount) setActionError(`${refusedCount} não aprovado(s): revise um a um.`);
+      done();
+    } catch (e) {
+      setActionError(errorText(e));
+    }
   };
   const rejectMany = (items: Action[]) => Promise.all(items.map((a) => auto.reject(a.id))).then(done).catch((e) => setActionError(errorText(e)));
   return (

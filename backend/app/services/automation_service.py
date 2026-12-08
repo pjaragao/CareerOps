@@ -382,12 +382,18 @@ class AutomationService:
     @staticmethod
     def inbox() -> dict:
         items = _rows("""
-            SELECT a.*, j.triage_score, j.triage_reason, j.posted_at, j.employer_market, j.salary_flag, j.easy_apply,
-                   j.eligibility_status, j.eligibility_issues, j.company, j.job_title, j.location, j.source AS job_source
-              FROM public.automation_actions a LEFT JOIN public.job_listings j ON a.target_type = 'job' AND j.id = a.target_id
-             WHERE a.status = 'proposed' ORDER BY a.rank, a.sort_at DESC LIMIT 200""")
+            SELECT * FROM (
+                SELECT a.*, j.triage_score, j.triage_reason, j.posted_at, j.employer_market, j.salary_flag, j.easy_apply,
+                       j.eligibility_status, j.eligibility_issues, j.company, j.job_title, j.location, j.source AS job_source,
+                       ROW_NUMBER() OVER (PARTITION BY a.kind ORDER BY a.rank, a.sort_at DESC) AS rn
+                  FROM public.automation_actions a LEFT JOIN public.job_listings j ON a.target_type = 'job' AND j.id = a.target_id
+                 WHERE a.status = 'proposed'
+            ) sub
+             WHERE (kind = 'apply' AND rn <= 200) OR (kind <> 'apply' AND rn <= 50)
+             ORDER BY rank, sort_at DESC""")
         grouped: Dict[str, list] = {k: [] for k in WRITE_KINDS}
         for item in items:
+            item.pop("rn", None)
             item["fit"] = AutomationService.fit_of(item)
             grouped[item["kind"]].append(item)
         grouped["items"] = items   # one list, in the same order: the app shows it this way, with a filter by kind
@@ -1907,7 +1913,9 @@ class AutomationService:
             SELECT e.* FROM public.linkedin_engagement e
              WHERE e.status = 'pending' AND e.post_url IS NOT NULL AND COALESCE(e.comment_draft, '') <> ''
                AND NOT EXISTS (SELECT 1 FROM public.automation_actions a WHERE a.idempotency_key = 'comment:' || e.id)
-             ORDER BY e.relevance DESC NULLS LAST LIMIT %s""", (max(20 - open_count.get("comment", 0), 0),)):
+             ORDER BY CASE WHEN e.created_at >= NOW() - INTERVAL '7 days' THEN 0 ELSE 1 END,
+                      e.relevance DESC NULLS LAST, e.created_at DESC
+             LIMIT %s""", (max(40 - open_count.get("comment", 0), 0),)):
             made += bool(AutomationService.create_action(
                 "comment", f"comment:{e['id']}", e.get("author_name") or "Post", e["post_url"],
                 {"post_url": e["post_url"], "post_head": (e.get("post_text") or "")[:500], "post_full": (e.get("post_text") or "")[:6000],
@@ -1916,6 +1924,28 @@ class AutomationService:
                  "recommended_angle": e.get("recommended_angle"), "post_pattern": e.get("post_pattern"),
                  "pattern_reason": e.get("pattern_reason")},
                 target_type="engagement", target_id=e["id"], rank=10 if e.get("market") != "br" else 11, sort_at=e.get("created_at")))
+        # Keep existing proposed comment actions in sync when drafts/variants are regenerated in Copilot
+        for row in _rows("""
+            SELECT a.id AS action_id, a.payload, a.payload_hash, e.comment_draft, e.comment_variants,
+                   e.recommended_angle, e.post_pattern, e.pattern_reason, e.relevance, e.reason
+              FROM public.automation_actions a
+              JOIN public.linkedin_engagement e ON a.target_type = 'engagement' AND e.id = a.target_id
+             WHERE a.kind = 'comment' AND a.status = 'proposed' AND e.status = 'pending'
+               AND COALESCE(e.comment_draft, '') <> ''"""):
+            new_payload = {
+                **(row["payload"] or {}),
+                "text": row["comment_draft"],
+                "variants": row.get("comment_variants") or {},
+                "recommended_angle": row.get("recommended_angle"),
+                "post_pattern": row.get("post_pattern"),
+                "pattern_reason": row.get("pattern_reason"),
+                "relevance": row.get("relevance"),
+                "reason": row.get("reason"),
+            }
+            new_hash = payload_hash(new_payload)
+            if new_hash != row["payload_hash"]:
+                _rows("""UPDATE public.automation_actions SET payload = %s, payload_hash = %s, updated_at = NOW()
+                          WHERE id = %s AND status = 'proposed'""", (Json(new_payload), new_hash, row["action_id"]))
         # jobs you added by hand wait for approval too (what the searches find is proposed by the triage)
         for j in _rows("""
             SELECT j.* FROM public.job_listings j
