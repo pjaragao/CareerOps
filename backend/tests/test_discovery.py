@@ -154,6 +154,67 @@ def test_wwr_reads_the_category_feeds_when_the_main_one_fails(monkeypatch):
     assert len(calls) == 3 and jobs[0].company == "Acme" and jobs[0].title == "Senior Data Scientist"
 
 
+WIZHIRE_PAGE = """<html><body><div id="page"></div><script>
+const RECRUITER = { david: "david@wizhire.test", paulo: "paulo@wizhire.test" };
+const COMPANY = "A hypergrowth enterprise AI company that builds and deploys AI agents.";
+const TITLES = {
+  fde: { name: "Forward Deployed Engineer", line: "Architect, build and deploy enterprise-scale autonomous AI agents." },
+  bta: { name: "Business Technology Advisor", line: "Lead enterprise AI engagements end to end." }
+};
+const WORK_MODE = "Hybrid";
+const TRAVEL    = "Ready to travel regionally 2 to 3 days a week.";
+const EQUITY    = "Stock options: 1-year cliff.";
+const CONTRACT_LOCAL = "FTE (indefinite-term, local employment/labor contract).";
+const PAY_LOCAL = "gross, paid in local currency.";
+const MONEY     = "dollar";
+const REGION = {
+  br: { country: "Brazil", contract: CONTRACT_LOCAL, payNote: PAY_LOCAL, perks: [], language: "Advanced English + Portuguese level.",
+        who: function(city){ return "You already live in " + city + " or are willing to relocate. No relocation support."; } },
+  us: { country: "United States", contract: "FTE.", payNote: "gross.", perks: ["Health insurance and 401(k)."], language: "Native English level.",
+        who: function(city){ return "No relocation support. No visa or immigration sponsorship."; } }
+};
+const ROLES = [
+  { id: "fde-new-york-city", title: "fde", city: "New York City", region: "us", positions: 10, range: "150-220k", per: "year", to: "david" },
+  { id: "fde-sao-paulo",     title: "fde", city: "São Paulo",     region: "br", positions: 5,  range: "9-13.5k",  per: "month", to: "paulo" },
+  { id: "bta-sao-paulo",     title: "bta", city: "São Paulo",     region: "br", positions: 1,  range: "11-14k",   per: "month", to: "paulo",
+    focus: "SAP FI + Agentic", extras: ["4% commission."] }
+];
+const CONTENT = {
+  fde: {
+    musts: [ { lead: "You built autonomous AI agents for 10,000 users.", more: "Agents that act inside the company's systems." } ],
+    full: [ { h: "Evals", items: [ ["Trajectory Scoring", "Verify that agents choose the right tools."] ] } ],
+    day: [ ["Morning", "Audit traces and token spend."] ],
+    profiles: [ "https://www.linkedin.com/in/someone/" ],
+    process: { br: ["hr", "tech"] }
+  }
+};
+</script></body></html>"""
+
+
+def test_wizhire_reads_every_role_of_its_page(monkeypatch):
+    Web(monkeypatch, {"https://www.wizhirellc.com/openroles": WIZHIRE_PAGE})
+    jobs = {j.source_job_id: j for j in sources._wizhire("openroles", "Wizhire")}
+    assert list(jobs) == ["fde-new-york-city", "fde-sao-paulo", "bta-sao-paulo"]
+    sp = jobs["fde-sao-paulo"]
+    assert (sp.title, sp.company, sp.location, sp.salary, sp.countries, sp.remote) == (
+        "Forward Deployed Engineer", "Wizhire", "São Paulo, Brazil", "~9-13.5k USD/month", ["BR"], False)
+    assert sp.url == sp.apply_url == "https://www.wizhirellc.com/openroles#fde-sao-paulo"
+    d = sp.description
+    assert "hypergrowth enterprise AI" in d and "Hybrid in São Paulo, Brazil." in d and "You already live in São Paulo or" in d
+    assert "Trajectory Scoring: Verify that agents" in d and "Day-to-day Morning: Audit traces" in d and "linkedin.com" not in d
+    assert 'paulo@wizhire.test with the subject "Forward Deployed Engineer + São Paulo, Brazil"' in d
+    bta = jobs["bta-sao-paulo"]
+    assert bta.title == "Business Technology Advisor (SAP FI + Agentic)" and "4% commission." in bta.description
+    assert filters.place(sp) == ("brasil-local", "") and filters.place(jobs["fde-new-york-city"])[0] is None
+
+
+def test_wizhire_without_its_roles_block_fails_clearly(monkeypatch):
+    Web(monkeypatch, {"https://www.wizhirellc.com/openroles": "<html><script>const JOBS = [];</script></html>"})
+    with pytest.raises(SourceError) as e:
+        sources._wizhire("openroles", "Wizhire")
+    assert e.value.code == "unexpected_layout" and "ROLES" in e.value.text
+
+
 @pytest.mark.parametrize("url,expected", [
     ("https://job-boards.greenhouse.io/affirm/jobs/7804953003", ("greenhouse", "affirm")),
     ("https://job-boards.eu.greenhouse.io/decathlontechnology/jobs/5011607101", ("greenhouse", "eu:decathlontechnology")),
@@ -167,6 +228,7 @@ def test_wwr_reads_the_category_feeds_when_the_main_one_fails(monkeypatch):
     ("https://adesso1.recruitee.com/o/senior-ai-engineer", ("recruitee", "adesso1")),
     ("https://apply.workable.com/huggingface/j/ABC/", ("workable", "huggingface")),
     ("https://stoff2.jobs.personio.com/job/2888084/apply", ("personio", "stoff2")),
+    ("https://www.wizhirellc.com/openroles#fde-sao-paulo", ("wizhire", "openroles")),
     ("https://hp.wd5.myworkdayjobs.com/pt-BR/ExternalCareerSite/job/x_1", ("workday", "hp|wd5|ExternalCareerSite")),
     ("https://www.linkedin.com/jobs/view/1/", None),
 ])
@@ -190,10 +252,14 @@ def mk(title="Senior Financial Modeling Analyst", location="Remote - LATAM", des
 @pytest.mark.parametrize("job,keep,mode,reason", [
     (mk(), True, "remoto-latam", ""),
     (mk(location="São Paulo, Brazil"), True, "brasil-local", ""),
+    (mk(location="Mexico City, Mexico", remote=False), False, None, "onsite_abroad"),
+    (mk(location="Mexico City, Mexico"), True, "remoto-latam", ""),
     (mk(location="Remote", remote=True, countries=["Brazil"]), True, "remoto-br", ""),
     (mk(location="Worldwide"), True, "remoto-br", ""),
     (mk(location="Remote - US"), False, None, "us_no_visa"),
     (mk(location="Austin, TX"), False, None, "us_no_visa"),
+    (mk(location="New York City, United States", description=LONG + " No relocation support. No visa or immigration sponsorship."),
+     False, None, "us_no_visa"),
     (mk(location="Berlin, Germany"), False, None, "europe_no_visa"),
     (mk(location="Lisbon, Portugal", description=LONG + " We provide visa sponsorship and relocation support."), True, "visto-eu", ""),
     (mk(location="Lisbon, Portugal", description=LONG + " Visa sponsorship: we are unable to provide visa sponsorship."), False, None, "europe_no_visa"),
@@ -246,6 +312,17 @@ def test_job_sources_catalog_has_recruiting_boards_without_duplicates():
 
 
 # ── Into the funnel ──────────────────────────────────────────────────────
+def test_roles_sharing_one_agency_page_are_not_twins_by_address(db, sql):
+    page = "https://www.wizhirellc.com/openroles"
+    first = mk(source="wizhire", sid="fde-sao-paulo", title="Senior Forward Deployed Engineer", location="São Paulo, Brazil",
+               url=f"{page}#fde-sao-paulo", apply_url=f"{page}#fde-sao-paulo", company="Wizhire")
+    assert D.ingest([first])["added"] == 1
+    other = mk(source="wizhire", sid="bta-sao-paulo", title="Senior Data Analytics Lead", location="São Paulo, Brazil",
+               url=f"{page}#bta-sao-paulo", apply_url=f"{page}#bta-sao-paulo", company="Wizhire")
+    assert D.ingest([first, other])["added"] == 1
+    assert [r["source_job_id"] for r in sql("SELECT source_job_id FROM public.job_listings ORDER BY id")] == ["fde-sao-paulo", "bta-sao-paulo"]
+
+
 def test_new_jobs_enter_once_with_their_form_and_family(db, sql):
     out = D.ingest([mk(sid="1"), mk(sid="2", title="Senior Data Scientist Forecasting", url="https://job-boards.greenhouse.io/acme/jobs/2",
                                     apply_url="https://job-boards.greenhouse.io/acme/jobs/2")])

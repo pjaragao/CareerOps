@@ -70,7 +70,9 @@ VISA = re.compile(r"visa sponsorship|sponsor(ing|ship)? (a |your |the )?(work )?
                   r"work permit (support|sponsorship)|relocate to (lisbon|madrid|amsterdam|berlin|dublin|barcelona|munich|london)", re.I)
 NO_VISA = re.compile(r"(no|not|unable to|cannot|can't|can ?not|won't|will not|do not|does not|don't|doesn't)\s+(be able to\s+)?"
                      r"(provide|offer|support|sponsor)\w*\s+(any\s+)?(visa|sponsorship|work authori)|"
-                     r"without (the need for )?(visa )?sponsorship|sponsorship (is )?not (available|provided|offered)", re.I)
+                     r"without (the need for )?(visa )?sponsorship|sponsorship (is )?not (available|provided|offered)|"
+                     # "No relocation support. No visa or immigration sponsorship." (seen 2026-12-08, Wizhire): VISA matched "relocation support"
+                     r"\bno\s+(visa|immigration)(\s+or\s+(visa|immigration))?\s+sponsorship|\bno\s+relocation\s+(support|assistance|package)", re.I)
 CONTRACTOR = re.compile(r"\bcontractor\b|independent contractor|\beor\b|employer of record|\bdeel\b|\bremote\.com\b|\boyster\b|"
                         r"latin america|\blatam\b|south america|the americas", re.I)
 # the ad itself says the job is only for people living in one country (and it is not Brazil)
@@ -127,6 +129,8 @@ def place(job: Job) -> tuple:
     if _BRAZIL.search(where) or any(c.upper() in ("BR", "BRA") for c in job.countries):
         return ("remoto-br" if remote else "brasil-local"), ""
     if _LATAM_RE.search(where):
+        if job.remote is False and not remote:   # the source says on-site/hybrid in another LATAM country: not doable from Brazil
+            return None, "onsite_abroad"
         return "remoto-latam", ""
     if RESIDENCY.search(desc) and not CONTRACTOR.search(desc):
         return None, "residency"

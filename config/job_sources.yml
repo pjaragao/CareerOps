@@ -16,6 +16,7 @@ companies:
   - {kind: greenhouse, slug: invisible, company: Invisible}
   - {kind: greenhouse, slug: remote, company: Remote}
   - {kind: greenhouse, slug: vtex, company: VTEX}
+  - {kind: wizhire, slug: openroles, company: Wizhire}   # agency page (no ATS): FDE/BTA roles for a confidential enterprise-AI client; apply by e-mail
   # Forward Deployed AI, enterprise AI and developer tools (many hire remote in LATAM or sponsor visas)
   - {kind: lever, slug: palantir, company: Palantir}
   - {kind: greenhouse, slug: anthropic, company: Anthropic}

@@ -15,7 +15,7 @@ const input: React.CSSProperties = { width: '100%', padding: '0.6rem', backgroun
 const SOURCE_LABEL: Record<string, string> = { greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', smartrecruiters: 'SmartRecruiters',
   recruitee: 'Recruitee', workable: 'Workable', personio: 'Personio', workday: 'Workday', remotive: 'Remotive', remoteok: 'Remote OK',
   weworkremotely: 'We Work Remotely', himalayas: 'Himalayas', jobicy: 'Jobicy', workingnomads: 'Working Nomads', arbeitnow: 'Arbeitnow',
-  adzuna: 'Adzuna', jooble: 'Jooble' };
+  adzuna: 'Adzuna', jooble: 'Jooble', wizhire: 'Wizhire' };
 const badge = (color: string): React.CSSProperties => ({ fontSize: '0.75rem', fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: `${color}22`, color, whiteSpace: 'nowrap' });
 const checkLabel: React.CSSProperties = { ...muted, display: 'flex', gap: 8, alignItems: 'flex-start' };
 const checkbox: React.CSSProperties = { width: 'auto', flex: '0 0 auto', marginTop: 3 };

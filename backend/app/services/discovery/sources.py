@@ -1,4 +1,5 @@
-"""The readers of each place jobs come from, besides LinkedIn: official public endpoints (JSON, RSS, XML), never a scraped page.
+"""The readers of each place jobs come from, besides LinkedIn: official public endpoints (JSON, RSS, XML), never a scraped page
+(one exception: a recruiting agency page whose roles sit in a data block of its script, read as data; see _wizhire).
 
 Every reader returns the same shape (see `Job`) or raises SourceError with an error_code:
 - not_found: the company is not (or no longer) on that ATS;
@@ -182,6 +183,7 @@ _ATS_PATTERNS: List[Tuple[str, re.Pattern]] = [
     ("recruitee", re.compile(r"^https?://(?P<slug>[\w-]+)\.recruitee\.com", re.I)),
     ("workable", re.compile(r"^https?://apply\.workable\.com/(?P<slug>[\w.-]+)", re.I)),
     ("personio", re.compile(r"^https?://(?P<slug>[\w-]+)\.jobs\.personio\.(?:de|com)", re.I)),
+    ("wizhire", re.compile(r"^https?://(?:www\.)?wizhirellc\.com/(?P<slug>[\w-]+)", re.I)),
     ("workday", re.compile(r"^https?://(?P<tenant>[\w-]+)\.(?P<wd>wd\d+)\.myworkdayjobs\.com/(?:[a-z]{2}-[A-Z]{2}/)?(?P<site>[\w-]+)", re.I)),
 ]
 _NOT_SLUGS = {"embed", "jobs", "api", "o", "v0", "v1", "careers", "en", "search"}
@@ -610,6 +612,160 @@ def _jooble(slug: str, company: str, key: str = "") -> List[Job]:
     return list(out.values())
 
 
+# ── Recruiting agencies with their own page (no ATS) ────────────────────
+# Wizhire (wizhirellc.com/openroles): a static page whose script carries every role in a `const ROLES = [...]` block, plus the
+# titles, countries and requirements it draws from. Read as data, never by clicking; one Job per role line. Applications go by
+# e-mail (the recruiter and subject are written into the description); the ad is the page with the role's #id, which opens it.
+_JS_STR = r'"(?:[^"\\]|\\.)*"'
+
+
+def _js_unquote(s: str) -> str:
+    try:
+        return json.loads(s)
+    except ValueError:
+        return s.strip('"')
+
+
+def _js_block(src: str, start: int) -> str:
+    """The balanced [...] or {...} that opens at or after `start`, skipping strings and comments."""
+    i = min((p for p in (src.find("[", start), src.find("{", start)) if p >= 0), default=-1)
+    if i < 0:
+        return ""
+    depth, j, n = 0, i, len(src)
+    while j < n:
+        c = src[j]
+        if c in "\"'`":
+            j += 1
+            while j < n and src[j] != c:
+                j += 2 if src[j] == "\\" else 1
+        elif src.startswith("/*", j):
+            j = src.find("*/", j + 2)
+            if j < 0:
+                return ""
+            j += 1
+        elif c in "[{":
+            depth += 1
+        elif c in "]}":
+            depth -= 1
+            if depth == 0:
+                return src[i:j + 1]
+        j += 1
+    return ""
+
+
+def _js_const(src: str, name: str) -> str:
+    """`const NAME = ...`: a string's text, or the raw block of an array/object ('' when absent)."""
+    m = re.search(rf"\bconst\s+{name}\s*=\s*", src)
+    if not m:
+        return ""
+    rest = src[m.end():]
+    s = re.match(_JS_STR, rest)
+    return _js_unquote(s.group(0)) if s else _js_block(src, m.end())
+
+
+def _js_entries(block: str) -> Dict[str, str]:
+    """{key: raw value} of the top level of an object block: a string, a number, a name, or a nested block."""
+    out, body, i = {}, block.strip()[1:-1], 0
+    key = re.compile(r"\s*(?:/\*.*?\*/\s*)*,?\s*(?:/\*.*?\*/\s*)*([A-Za-z_]\w*)\s*:\s*", re.S)
+    while i < len(body):
+        m = key.match(body, i)
+        if not m:
+            break
+        k, j = m.group(1), m.end()
+        if j >= len(body):
+            break
+        if body[j] in "[{" or body.startswith("function", j):
+            brace = body.find("{", j) if body[j] == "f" else j
+            end = brace + len(_js_block(body, brace))
+        else:
+            end = j + len(re.match(_JS_STR + r"|[^,}\n]*", body[j:]).group(0))
+        out[k] = body[j:end].strip()
+        i = max(end, j + 1)
+    return out
+
+
+def _js_value(raw: str, consts: Dict[str, str], city: str = "") -> str:
+    """A string, a constant's name, or "a" + city + "b" written out."""
+    raw = (raw or "").strip()
+    if raw.startswith("function"):
+        m = re.search(r"return\s+(.+?);", raw, re.S)
+        raw = m.group(1) if m else ""
+    parts = []
+    for tok in re.findall(_JS_STR + r"|[A-Za-z_]\w*", raw):
+        parts.append(_js_unquote(tok) if tok.startswith('"') else (city if tok == "city" else consts.get(tok, "")))
+    return "".join(parts)
+
+
+def _js_strings(block: str) -> List[str]:
+    return [_js_unquote(s) for s in re.findall(_JS_STR, block)]
+
+
+WIZHIRE_PAGE = "https://www.wizhirellc.com/{slug}"
+
+
+def _wizhire_about(block: str) -> List[str]:
+    """A role's must-haves, full requirements and day-to-day, one line each ("Label: text" for the pairs)."""
+    parts = _js_entries(block) if block else {}
+    lines = []
+    for must in re.findall(r"\{[^{}]*\}", parts.get("musts", "")):
+        lines.append(" ".join(_js_strings(must)))
+    for group in re.findall(r"\{\s*h:.*?\]\s*\]\s*\}", parts.get("full", ""), re.S):
+        head = re.match(r"\{\s*h:\s*(" + _JS_STR + ")", group)
+        lines += [_js_unquote(head.group(1)) + ":"] if head else []
+        lines += [": ".join(_js_strings(pair)) for pair in re.findall(r"\[\s*" + _JS_STR + r"\s*,\s*" + _JS_STR + r"\s*\]", group)]
+    lines += ["Day-to-day " + ": ".join(_js_strings(pair)) for pair in
+              re.findall(r"\[\s*" + _JS_STR + r"\s*,\s*" + _JS_STR + r"\s*\]", parts.get("day", ""))]
+    return [l for l in lines if l]
+
+
+def _wizhire(slug: str, company: str) -> List[Job]:
+    page = WIZHIRE_PAGE.format(slug=slug or "openroles")
+    src = fetch(page, accept="text/html")
+    roles = _js_const(src, "ROLES")
+    need(bool(roles) and roles.startswith("["), "Wizhire: a página não tem mais o bloco 'const ROLES = [...]'", src)
+    names = ("COMPANY", "WORK_MODE", "TRAVEL", "EQUITY", "CONTRACT_LOCAL", "PAY_LOCAL", "MONEY")
+    consts = {n: v for n in names if isinstance(v := _js_const(src, n), str) and not v.startswith(("[", "{"))}
+    titles = {k: _js_entries(v) for k, v in _js_entries(_js_const(src, "TITLES") or "{}").items()}
+    regions = {k: _js_entries(v) for k, v in _js_entries(_js_const(src, "REGION") or "{}").items()}
+    recruiters = {k: _js_unquote(v) for k, v in _js_entries(_js_const(src, "RECRUITER") or "{}").items()}
+    content = _js_entries(_js_const(src, "CONTENT") or "{}")
+    out = []
+    i = 1
+    while True:
+        line = _js_block(roles, i)
+        if not line:
+            break
+        i = roles.find(line, i) + len(line)
+        r = {k: (_js_unquote(v) if v.startswith('"') else v) for k, v in _js_entries(line).items()}
+        need(all(r.get(k) for k in ("id", "title", "city", "region")), "Wizhire: papel sem id/title/city/region", line)
+        t, g = titles.get(r["title"], {}), regions.get(r["region"], {})
+        need(bool(t.get("name")) and bool(g.get("country")), f"Wizhire: título '{r['title']}' ou país '{r['region']}' sem descrição", line)
+        name, country, city = _js_unquote(t["name"]), _js_unquote(g["country"]), r["city"]
+        title = f"{name} ({r['focus']})" if r.get("focus") else name
+        money = _js_value(g.get("money", ""), consts) or consts.get("MONEY", "dollar")
+        pay = f"~{r.get('range')} USD/{r.get('per')}" if r.get("range") else ""
+        email = recruiters.get(r.get("to") or "", "")
+        subject = f"{name} + {city}, {country}"
+        about = [s.replace("{money}", money) for s in _wizhire_about(content.get(r.get("content") or r["title"], ""))]
+        where = [f"{consts.get('WORK_MODE', 'Hybrid')} in {city}, {country}.", consts.get("TRAVEL", ""),
+                 _js_value(g.get("also", ""), consts), _js_value(g.get("who", ""), consts, city)]
+        terms = [_js_value(g.get("contract", ""), consts), f"Up to around {pay}, {_js_value(g.get('payNote', ''), consts)}" if pay else "",
+                 *_js_strings(r.get("extras") or "[]" if isinstance(r.get("extras"), str) else "[]"), consts.get("EQUITY", ""),
+                 *_js_strings(g.get("perks", "[]"))]
+        parts = [f"Recruiter: Wizhire LLC (agency). Hiring company (name withheld): {consts.get('COMPANY', '')}",
+                 f"{title}: {_js_unquote(t.get('line', '\"\"'))}",
+                 f"Open positions: {r.get('positions', '?')}",
+                 "Where: " + " ".join(w for w in where if w),
+                 "Terms: " + " ".join(w for w in terms if w),
+                 f"Language: {_js_value(g.get('language', ''), consts)}",
+                 "Requirements and day-to-day:\n• " + "\n• ".join(about) if about else "",
+                 f"How to apply: e-mail the CV to {email} with the subject \"{subject}\"." if email else ""]
+        out.append(Job("wizhire", r["id"], title, company or "Wizhire", f"{city}, {country}", "\n\n".join(p for p in parts if p),
+                       f"{page}#{r['id']}", f"{page}#{r['id']}", None, remote=False, countries=[r["region"].upper()], salary=pay))
+    need(bool(out), "Wizhire: o bloco ROLES está vazio ou mudou de forma", roles)
+    return out
+
+
 # kind → (reader, family, detail reader). family: "ats" (one board per company, read once a day) or "board" (twice a day)
 READERS: Dict[str, Tuple[Callable[..., List[Job]], str, Optional[Callable[[Job], Job]]]] = {
     "greenhouse": (_greenhouse, "ats", None),
@@ -629,11 +785,15 @@ READERS: Dict[str, Tuple[Callable[..., List[Job]], str, Optional[Callable[[Job],
     "arbeitnow": (_arbeitnow, "board", None),
     "adzuna": (_adzuna, "board", None),
     "jooble": (_jooble, "board", None),
+    "wizhire": (_wizhire, "ats", None),
 }
 LABELS = {"linkedin": "LinkedIn", "greenhouse": "Greenhouse", "lever": "Lever", "ashby": "Ashby", "smartrecruiters": "SmartRecruiters",
           "recruitee": "Recruitee", "workable": "Workable", "personio": "Personio", "workday": "Workday", "remotive": "Remotive",
           "remoteok": "Remote OK", "weworkremotely": "We Work Remotely", "himalayas": "Himalayas", "jobicy": "Jobicy",
-          "workingnomads": "Working Nomads", "arbeitnow": "Arbeitnow", "adzuna": "Adzuna", "jooble": "Jooble"}
+          "workingnomads": "Working Nomads", "arbeitnow": "Arbeitnow", "adzuna": "Adzuna", "jooble": "Jooble",
+          "wizhire": "Wizhire"}
+# Sources whose roles all live on one page (told apart by #id only): their address says nothing about being the same job
+SHARED_PAGE_KINDS = {"wizhire"}
 # ATS whose board answers for a company name tried as a slug (the probe of companies already seen with good jobs)
 PROBE_KINDS = ("greenhouse", "lever", "ashby")
 

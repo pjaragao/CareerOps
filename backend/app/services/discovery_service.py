@@ -1,7 +1,7 @@
 """Jobs from more places than LinkedIn, every day, into the same funnel: job_listings ('discovered') → the triage (score,
 market, eligibility) → the approval list. Nothing here uses the LinkedIn session or its daily read limit.
 
-- Company boards (Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, Workable, Personio, Workday): one row per company in
+- Company boards (Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, Workable, Personio, Workday, and the Wizhire agency page): one row per company in
   job_sources, read once a day. The list fills itself: the boards of the companies you already applied to, the companies whose
   jobs scored ≥ 70 (their name tried on the ATS), the companies the job boards point to, a small catalog and what you add.
 - Job boards (Remotive, Remote OK, We Work Remotely, Himalayas, Jobicy, Working Nomads, Arbeitnow; Adzuna and Jooble with a key):
@@ -29,7 +29,7 @@ import yaml
 from app.core.config import settings
 from app.services.automation_service import AutomationService, _local, _one, _rows, config, now
 from app.services.discovery import filters
-from app.services.discovery.sources import (LABELS, PROBE_KINDS, READERS, Job, SourceError, ats_of, board_name, fetch_json, norm_url)
+from app.services.discovery.sources import (LABELS, PROBE_KINDS, READERS, SHARED_PAGE_KINDS, Job, SourceError, ats_of, board_name, fetch_json, norm_url)
 
 log = logging.getLogger("discovery")
 
@@ -105,7 +105,7 @@ class DiscoveryService:
         """You paste a company's job page (Greenhouse, Lever, Ashby…): its board joins the daily reading."""
         found = ats_of(url)
         if not found:
-            raise ValueError("Não reconheci o sistema de vagas desse link (Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, Workable, Personio ou Workday)")
+            raise ValueError("Não reconheci o sistema de vagas desse link (Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, Workable, Personio, Workday ou Wizhire)")
         row = DiscoveryService.add_source(found[0], found[1], company, "manual")
         _rows("UPDATE public.job_sources SET enabled = TRUE WHERE id = %s", (row["id"],))
         return row
@@ -361,7 +361,7 @@ class DiscoveryService:
             if j.posted_at and j.posted_at < oldest:   # after the filter, so "old" counts only jobs of your profile
                 count(j, "filtered", "old")
                 continue
-            twin = urls.get(norm_url(j.apply_url)) or urls.get(norm_url(j.url))
+            twin = None if j.source in SHARED_PAGE_KINDS else (urls.get(norm_url(j.apply_url)) or urls.get(norm_url(j.url)))
             key = dedupe_key(j.company, j.title)
             if twin or (key and (key in keys or key in batch_keys)):
                 count(j, "duplicates")
