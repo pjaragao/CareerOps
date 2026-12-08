@@ -13,7 +13,21 @@ TEXT = "A long enough post about agents in production and what broke on the way.
 
 
 async def fake_skill(name, ctx):
-    return {"comment": "Bom ponto sobre agentes.", "relevance": 9, "reason": "x", "variants": {"tecnico": "Bom ponto sobre agentes."}}
+    return {
+        "comment": "Pergunta direta sobre trade-offs.",
+        "relevance": 85,
+        "reason": "Alinhado",
+        "post_pattern": "pergunta_aberta",
+        "recommended_angle": "pergunta",
+        "pattern_reason": "Autor pediu troca de experiências",
+        "variants": {
+            "insight": "Insight técnico concreto.",
+            "pergunta": "Pergunta direta sobre trade-offs.",
+            "contraponto": "Contraponto respeitoso.",
+            "sintese": "Síntese em uma frase.",
+            "bastidor": "Caso prático de bastidor.",
+        },
+    }
 
 
 @pytest.fixture
@@ -38,4 +52,29 @@ def test_a_saved_post_becomes_a_comment_to_approve(db, sql, inspirations, monkey
     assert asyncio.run(Copilot.draft_saved_comments()) == 0          # drafted once
     Auto.sync_proposals()
     rows = sql("SELECT status, payload FROM public.automation_actions WHERE kind = 'comment'")
-    assert [r["status"] for r in rows] == ["proposed"] and rows[0]["payload"]["text"] == "Bom ponto sobre agentes."
+    assert [r["status"] for r in rows] == ["proposed"] and rows[0]["payload"]["text"] == "Pergunta direta sobre trade-offs."
+
+
+def test_comment_archetypes_routing_normalization_and_regenerate(db, monkeypatch):
+    calls = 0
+
+    async def counting_skill(name, ctx):
+        nonlocal calls
+        calls += 1
+        res = await fake_skill(name, ctx)
+        res["variants"]["insight"] = f"Insight v{calls}"
+        return res
+
+    monkeypatch.setattr(svc, "_skill", counting_skill)
+    assert svc.normalize_angle("tecnico") == "insight"
+    assert svc.normalize_angle("elogio") == "sintese"
+    assert svc.normalize_angle("sintese") == "sintese"
+
+    first = asyncio.run(Copilot.add_engagement("Post longo sobre evals e guardrails em agentes corporativos.", URL))
+    assert first["recommended_angle"] == "pergunta"
+    assert first["post_pattern"] == "pergunta_aberta"
+    assert first["comment_draft"] == "Pergunta direta sobre trade-offs."
+
+    second = asyncio.run(Copilot.add_engagement("Post longo sobre evals e guardrails em agentes corporativos.", URL, regenerate=True, angle="tecnico"))
+    assert calls == 2
+    assert second["comment_draft"] == "Insight v2"

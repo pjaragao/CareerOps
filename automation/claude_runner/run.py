@@ -241,7 +241,45 @@ def server_tools(port) -> list:
 
 def system_prompt(action: dict) -> str:
     """Constant per lane, so it is the cached prefix of every run in that lane."""
-    return SYSTEM_PROMPT + ("\n" + ATS_RULES if (action or {}).get("lane") == "ats" else "")
+    lane = (action or {}).get("lane")
+    kind = (action or {}).get("kind")
+    if lane == "ats":
+        return SYSTEM_PROMPT + "\n" + ATS_RULES
+    if kind == "apply":
+        return SYSTEM_PROMPT + "\n" + LINKEDIN_APPLY_RULES
+    return SYSTEM_PROMPT
+
+
+class _Heartbeat:
+    """Keeps the action's lease alive while a Claude CLI or Hydrogen run executes (prevents 12-min lease expiry)."""
+
+    def __init__(self, env: dict, action_id: int, interval: int = 45):
+        self._env = env
+        self._action_id = action_id
+        self._interval = interval
+        self._stop = None
+        self._thread = None
+
+    def __enter__(self):
+        import threading
+        self._stop = threading.Event()
+
+        def beat():
+            while not self._stop.wait(self._interval):
+                try:
+                    api(self._env, f"/automation/actions/{self._action_id}/heartbeat", {})
+                except Exception:
+                    pass
+
+        self._thread = threading.Thread(target=beat, daemon=True, name=f"hb-{self._action_id}")
+        self._thread.start()
+        return self
+
+    def __exit__(self, *_):
+        if self._stop:
+            self._stop.set()
+        if self._thread:
+            self._thread.join(timeout=2)
 
 
 def build_command(prompt: str, mcp_config: Path, offered: list = (), extra_tools: list = (), model: str = "claude-sonnet-5-5", effort: str = "low",
@@ -395,6 +433,9 @@ def outcome(parsed: dict, returncode: int, action: dict) -> dict:
             answer = {}
     if answer.get("status") in ("done", "needs_user", "job_closed", "already_applied"):
         result.update({"status": answer["status"], "summary": str(answer.get("summary") or "")[:2500], "questions": answer.get("questions") or []})
+        if answer["status"] == "done" and action.get("lane") == "ats":
+            navs = [c.get("input", {}).get("url") for c in parsed["calls"] if str(c.get("name") or "").endswith("browser_navigate") and c.get("input", {}).get("url")]
+            result["confirmation_proof"] = {"url": navs[-1] if navs else action.get("target_url"), "snippet": result["summary"]}
     else:
         result["summary"] = "O Claude não devolveu um resultado reconhecível"
     refused = refused_tools(parsed["calls"])
@@ -412,9 +453,10 @@ def _claude_attempt(action: dict, env: dict, prompt: str, mcp_url: str, port, mo
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True, mode=0o700)
     is_ats = action.get("lane") == "ats"
-    ctx = ats_helpers.CareerOpsMcpServer(env, context={**(action.get("dossier") or {}), "_action_id": action.get("id")}) if is_ats else contextlib.nullcontext()
+    is_li_apply = not is_ats and action.get("kind") == "apply"
+    ctx = ats_helpers.CareerOpsMcpServer(env, context={**(action.get("dossier") or {}), "_action_id": action.get("id")}) if (is_ats or is_li_apply) else contextlib.nullcontext()
     try:
-        with ctx as cop_mcp:
+        with ctx as cop_mcp, _Heartbeat(env, int(action["id"])):
             servers = {"playwright": {"type": "http", "url": mcp_url}}
             if cop_mcp is not None:
                 servers["careerops"] = {"type": "http", "url": cop_mcp.url}
@@ -425,7 +467,7 @@ def _claude_attempt(action: dict, env: dict, prompt: str, mcp_url: str, port, mo
                 done = subprocess.run(build_command(prompt, mcp_config, server_tools(port), extra_tools=extra, model=model, effort=effort,
                                                     system=system_prompt(action)),
                                       cwd=folder, env=clean_env, capture_output=True, text=True,
-                                      timeout=TIMEOUT_SECONDS + (ats_helpers.ASK_WAIT_SECONDS if is_ats else 0) + (1200 if action.get("live_captcha") else 0))
+                                      timeout=TIMEOUT_SECONDS + (ats_helpers.ASK_WAIT_SECONDS if (is_ats or is_li_apply) else 0) + (1200 if action.get("live_captcha") else 0))
                 parsed = parse_stream(done.stdout.splitlines())
                 parsed["stderr"] = (done.stderr or "")[-2000:]
                 return parsed, done.returncode
@@ -485,8 +527,11 @@ def _run_action(action: dict, env: dict) -> tuple:
     provider = (action.get("agent_engine") or env.get("CAREEROPS_RUNNER_PROVIDER") or "auto").lower()
     if provider == "hydrogen":
         try:
-            res, tr = hydrogen_agent.run_hydrogen_agent(action, system_prompt(action) + "\n\n" + prompt, mcp_url, TOOLS, env)
-            return {**res, "audit_flags": [], "cost_usd": None, "transcript": tr}, len(tr.get("tools") or [])
+            with _Heartbeat(env, int(action["id"])):
+                res, tr = hydrogen_agent.run_hydrogen_agent(action, system_prompt(action) + "\n\n" + prompt, mcp_url, TOOLS, env)
+            h_calls = [{"name": t.get("tool"), "input": t.get("input") or {}} for t in (tr.get("tools") or [])]
+            flags = audit(h_calls, action) + list(tr.get("violations") or [])
+            return {**res, "audit_flags": flags, "cost_usd": None, "transcript": tr}, len(tr.get("tools") or [])
         except Exception as exc:
             return {
                 "status": "failed",
@@ -502,7 +547,7 @@ def _run_action(action: dict, env: dict) -> tuple:
         # Hermes works applications only; with Claude off, anything else waits (never a Claude run by accident)
         return {"status": "deferred", "summary": "Claude desligado: só o Hermes roda, e só em candidaturas",
                 "questions": [], "audit_flags": [], "cost_usd": None, "transcript": {}}, 0
-    extra = ATS_EXTRA_TOOLS if action.get("lane") == "ats" else ()
+    extra = ATS_EXTRA_TOOLS if action.get("lane") == "ats" else (LINKEDIN_APPLY_TOOLS if action.get("kind") == "apply" else ())
     if action.get("live_captcha") and action.get("lane") == "ats":
         extra = tuple(extra) + ("mcp__careerops__wait_for_human",)
         prompt += LIVE_CAPTCHA_RULES
@@ -513,7 +558,7 @@ def _run_action(action: dict, env: dict) -> tuple:
     # anything else (no answer, an error, "needs_user" with no question) goes on to the Claude chain, which continues the form.
     if hermes_works(action) and provider in ("auto", "hermes") and hermes_agent.configured(env) and hermes_agent.bridge_ready(env):
         h_prompt = (task_prompt(action, HERMES_RESUME_CHARS) + (LIVE_CAPTCHA_RULES if action.get("live_captcha") else "")
-                    + (LINKEDIN_APPLY_RULES if action.get("lane") != "ats" else ""))
+                    + (LINKEDIN_APPLY_RULES if action.get("lane") != "ats" and action.get("kind") == "apply" else ""))
         h_timeout = HERMES_TIMEOUT + ats_helpers.ASK_WAIT_SECONDS + (1200 if action.get("live_captcha") else 0)
         parsed, code = hermes_agent.run_hermes(action, system_prompt(action), h_prompt, env, h_timeout)
         result = outcome(parsed, code, action)
@@ -573,8 +618,11 @@ def _run_action(action: dict, env: dict) -> tuple:
     )
     if can_hydrogen and (result["status"] == "failed" or result["summary"].startswith("O Claude não devolveu")):
         try:
-            h_res, h_tr = hydrogen_agent.run_hydrogen_agent(action, system_prompt(action) + "\n\n" + prompt, mcp_url, TOOLS, env)
-            result = {**h_res, "audit_flags": [], "cost_usd": result.get("cost_usd"), "transcript": h_tr}
+            with _Heartbeat(env, int(action["id"])):
+                h_res, h_tr = hydrogen_agent.run_hydrogen_agent(action, system_prompt(action) + "\n\n" + prompt, mcp_url, TOOLS, env)
+            h_calls = [{"name": t.get("tool"), "input": t.get("input") or {}} for t in (h_tr.get("tools") or [])]
+            flags = audit(h_calls, action) + list(h_tr.get("violations") or [])
+            result = {**h_res, "audit_flags": flags, "cost_usd": result.get("cost_usd"), "transcript": h_tr}
             tool_count += len(h_tr.get("tools") or [])
         except Exception as exc:
             result["summary"] = (result["summary"] + f"\nHydrogen fallback failed: {exc}")[:2500]

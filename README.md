@@ -45,10 +45,8 @@
 - **Configurações** — AI keys/models and the extension install guide
 
 ### 📣 LinkedIn Copilot (human-in-the-loop)
-- **Two markets** — Brazil (Portuguese: engineering, sanitation, technical-financial modeling) and abroad (English: data, finance, modeling), with a master CV for each in `config/`
-- **Post drafts** — AI writes posts per market from your knowledge base and fresh notes, rotating each market's content pillars
-- **Approve → publish** — only posts you approve go out, through the official LinkedIn API (`w_member_social`), now or at a scheduled time; max posts per day is capped
-- **Engagement queue** — capture posts while browsing (extension: right-click → *Enviar ao CareerOps Copilot*); AI scores relevance and drafts a specific comment; you comment on LinkedIn and tick it off
+- **Two markets** — Brazil (Portuguese) and abroad (English: Enterprise AI/LLM Systems, Evaluation Suites, Production Automation, Data/Backend, and Infrastructure/FP&A Modeling), with dedicated master CVs in `config/`, per-job tailored resumes (`cv_archetypes: false`), in-process **WeasyPrint** PDF engine with adaptive 2-page auto-fit & editorial cover letters, **Enterprise Interview Practice**, and a **mobile-first UI** (bottom nav, swipeable tabs, full-screen mobile sheets)
+- **Engagement & 5-archetype comments** — capture posts while browsing or via `✨ Comentário IA`; classifier detects the post's rhetorical pattern (`post_pattern`, `recommended_angle`, `pattern_reason`) and generates 5 distinct archetypes (`insight`, `pergunta`, `contraponto`, `sintese`, `bastidor`) instead of repeating one template, with instant variant switching in the extension and dashboard
 - **Prospecting** — capture profiles; AI scores fit and drafts a ≤300-char connection note; track invited → accepted → replied against a weekly target
 - **Weekly metrics** — posts, comments and invites counted automatically, plus profile views / impressions / recruiter messages entered from LinkedIn analytics
 - **Profile filler (EN + PT)** — extension panel *CareerOps · Perfil* on linkedin.com with the approved headline, About, positions and projects in both languages (`config/linkedin_profile.json`, built by `international/build_linkedin_profile.py`); click a LinkedIn field, press *Inserir*, review and Save
@@ -64,7 +62,8 @@
 - **Automação** screen: jobs, comments, connections and follows wait for your approval, on the phone or the computer; the server browser does the rest. Switched off by default (`automation/README.md` has the go-live steps)
 - **Risk you accepted**: LinkedIn's rules forbid software that automates activity on the site, so this can get the account limited or restricted. The system keeps to low volumes, one write at a time with a gap between them, and stops everything at any warning. It does not hide what it is: no stealth plugins, fingerprint spoofing, proxies or captcha solving
 - **Search**: the groups and places of *Pesquisar vagas*, newest first, twice a day. Triage reads each ad (score ≥ 70, foreign employers only, eligibility); no CV or cover letter is generated before you approve
-- **Execution**: the extension first. What it can't finish goes to a Claude Code routine (Sonnet, effort low), and what that can't finish comes to you in *Precisa de você*, with the question or the screen. An answer you give is saved for the next form
+- **Post drafts & approve → publish** — AI writes posts per market from your knowledge base and fresh notes, rotating each market's content pillars; only posts you approve go out through the official LinkedIn API (`w_member_social`), now or at a scheduled time; max posts per day is capped
+- **Execution & HITL** — the extension (with 23 ATS portal adapters + iframe scanning) runs first. What it can't finish goes to a Claude/Hydrogen routine (with 45s lease heartbeats, LinkedIn/ATS MCP helpers, and confirmation proof), and human-gated blockers come to you in *Precisa de você* with Live Questions answers, Event Timelines, and a passwordless local/Tailscale **Live CAPTCHA Session (`noVNC`, 1-tap `autoconnect` & touch scaling)** — zero automated CAPTCHA bypassing
 - **Never invented, never twice**: salary comes from your floors, an unknown question comes to you, a write is only done once the worker has seen it on the page, and after a crash it looks at the page before anything else
 - **Daily email monitor**: reads the mailbox at 07:30, read-only, and records confirmations, rejections and interview invitations per job; the funnel shows whether applying early really brings more interviews in your case
 - **NDA guard** (`config/automation.yml`): subjects that never appear in anything sent out, checked when text is written and again before it goes
@@ -78,7 +77,7 @@ Chrome Extension ──▶ FastAPI Backend (Skills + Jinja2) ──▶ PostgreSQ
                           │                   ▲
                     React Dashboard ──────────┘
                           │
-                    Gotenberg (PDF)
+                    WeasyPrint (PDF)
 
 Worker (Chromium + the extension) ◀──claims──▶ Backend ◀── Claude routine (host, cron)
 ```
@@ -90,7 +89,7 @@ Worker (Chromium + the extension) ◀──claims──▶ Backend ◀── Cla
 | Database | PostgreSQL 15 (Supabase/Local) | 5432 |
 | AI Engine | SkillService (Modular Templates) | — |
 | Parsing Engine | MarkItDown (Markdown) | — |
-| PDF Engine | Gotenberg 8 | 3002 |
+| PDF Engine | WeasyPrint (in-process) · Gotenberg optional for JS links | — |
 
 ---
 

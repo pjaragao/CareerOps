@@ -1,3 +1,4 @@
+import asyncio
 import os
 import jinja2
 from typing import Any, Callable, Dict, Optional
@@ -108,4 +109,4 @@ class SkillService:
         prompt = await cls.render_prompt(skill_path, context)
         
         generate = provider.generate_json if response_format == "json" else provider.generate_text
-        return cls.generate_checked(skill_path, prompt, generate)
+        return await asyncio.to_thread(cls.generate_checked, skill_path, prompt, generate)

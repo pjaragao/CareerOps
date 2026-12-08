@@ -29,6 +29,13 @@ export interface EngagementItem {
   relevance: number | null;
   reason: string | null;
   comment_draft: string | null;
+  comment_variants?: Record<string, string> | null;
+  post_pattern?: string | null;
+  recommended_angle?: string | null;
+  pattern_reason?: string | null;
+  topic?: string | null;
+  stance?: string | null;
+  instruction?: string | null;
   status: 'pending' | 'done' | 'skipped';
 }
 
@@ -153,7 +160,7 @@ export const linkedinCopilotService = {
 
   engagementQueue: async () =>
     (await api.get<{ items: EngagementItem[]; done_today: number; daily_target: number }>(`${base}/engagement`)).data,
-  addEngagement: async (req: { post_text: string; post_url?: string; author_name?: string }) =>
+  addEngagement: async (req: { post_text: string; post_url?: string; author_name?: string; angle?: string; instruction?: string; regenerate?: boolean }) =>
     (await api.post<EngagementItem>(`${base}/engagement`, req)).data,
   updateEngagement: async (id: number, patch: Partial<Pick<EngagementItem, 'status' | 'comment_draft'>>) =>
     (await api.patch<EngagementItem>(`${base}/engagement/${id}`, patch)).data,

@@ -6,18 +6,20 @@ from typing import Optional, Tuple
 
 from playwright.async_api import Error as PlaywrightError
 
-APPLIED = re.compile(r"\bapplied \d|\bapplied\b.{0,20}\bago\b|application submitted|you applied|candidatou-se|candidatura enviada|"
-                     r"voc[eê] se candidatou", re.I)
+APPLIED = re.compile(r"\bapplied\b.{0,24}(?:\d|ago|today|on\b)|application (?:submitted|sent)|you applied|"
+                     r"candidatou-se|candidatura enviada|voc[eê] se candidatou|postulaci[oó]n enviada|bewerbung gesendet", re.I)
 FOLLOWING = re.compile(r"^\s*(following|seguindo)\b", re.I)
 PENDING = re.compile(r"^\s*(pending|pendente)\b", re.I)
 EXTERNAL_SENT = re.compile(
     r"thank(?:s| you)[,!.\s]+(?:so much )?(?:for (?:applying|your application|your interest|submitting)|your application)|"
-    r"application (?:has been |was |is )?(?:successfully |already |now )?(received|submitted|sent|completed|registered|under review)|"
-    r"application (confirmation|submitted|complete)|"
+    r"application (?:has been |was |is |now )?(?:successfully |already |now )?(received|submitted|sent|completed|registered|under review)|"
+    r"application (confirmation|submitted|complete|received)|"
     r"successfully (?:applied|submitted)|"
     r"submission (?:has been |was )?(?:successfully )?(received|completed|confirmed)|"
     r"you(?: have|'ve)? (?:successfully )?applied|"
-    r"we (?:have |will |'ll )?(?:received|review) your application|"
+    r"we(?:'ve| have| will|'ll)? (?:successfully )?(?:received|review)(?:d)? your application|"
+    r"your application (?:has been |was )?submitted|"
+    r"we will be in touch|confirmation email|"
     r"obrigad[oa] por se candidatar|candidatura (?:foi |conclu[ií]da|enviada(?: com sucesso)?)|"
     r"candidatura (?:foi )?(?:recebida|enviada)(?:\s+com sucesso)?|recebemos sua candidatura|"
     r"gracias por (?:tu )?(?:postulaci[oó]n|aplicar|postular)|(?:tu )?solicitud (?:ha sido |fue )?enviada|"
@@ -101,6 +103,29 @@ def same_site(url_a: str, url_b: str) -> bool:
     return bool(a) and a == b
 
 
+async def _linkedin_applied_check(page) -> bool:
+    """Checks main text and applied badges/buttons across up to 2 hydration retries on LinkedIn SPA."""
+    for attempt in range(2):
+        text = await _main_text(page)
+        if applied_in(text):
+            return True
+        labels = await _button_labels(page)
+        if any(applied_in(lbl) for lbl in labels):
+            return True
+        try:
+            badge_hit = await page.evaluate("""() => {
+                const els = document.querySelectorAll('[data-test-id*="applied"], .artdeco-inline-feedback--success, .jobs-s-apply, .jobs-apply-button--top-card');
+                return [...els].map(e => (e.innerText || '') + ' ' + (e.getAttribute('aria-label') || '')).join('\\n');
+            }""")
+            if applied_in(badge_hit):
+                return True
+        except Exception:
+            pass
+        if attempt == 0:
+            await page.wait_for_timeout(4000)
+    return False
+
+
 async def prove(page, action: dict) -> Tuple[bool, dict]:
     """Opens the target again and looks. Returns (proof, evidence). The page is left there for a screenshot."""
     kind = action["kind"]
@@ -119,11 +144,15 @@ async def prove(page, action: dict) -> Tuple[bool, dict]:
                 found_url = await _external_sent_url(other)
                 if found_url is not None:
                     return True, {"url": found_url}
+        # Fallback for isolated runner slots (slot >= 2): check confirmation proof captured right before context cleanup
+        conf = (action.get("result") or {}).get("confirmation_proof")
+        if isinstance(conf, dict) and external_sent_in(conf.get("snippet") or "") and (not conf.get("url") or same_site(conf["url"], url)):
+            return True, {"url": conf.get("url") or url, "runner_confirmation": True}
         return False, {"url": page.url}
     await page.goto(url, wait_until="domcontentloaded", timeout=45000)
     await page.wait_for_timeout(3500)
     if kind == "apply":
-        return applied_in(await _main_text(page)), {"url": page.url}
+        return await _linkedin_applied_check(page), {"url": page.url}
     if kind == "comment":
         text = action["payload"].get("text") or ""
         return comment_in(await page.evaluate("() => document.body.innerText || ''"), text), {"url": page.url}

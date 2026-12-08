@@ -1,8 +1,22 @@
 import os
 from pathlib import Path
 from typing import Optional
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+from pydantic import ConfigDict
 from pydantic_settings import BaseSettings
 from dotenv import load_dotenv
+
+
+def novnc_connect_url(base_url: str) -> str:
+    """Append autoconnect=true&resize=scale so noVNC connects in 1 tap and scales cleanly on phones."""
+    raw = (base_url or "").strip()
+    if not raw:
+        return ""
+    parsed = urlparse(raw)
+    params = dict(parse_qsl(parsed.query, keep_blank_values=True))
+    params.setdefault("autoconnect", "true")
+    params.setdefault("resize", "scale")
+    return urlunparse(parsed._replace(query=urlencode(params)))
 
 # Project root (backend folder)
 BACKEND_DIR = Path(__file__).parent.parent.parent.resolve()
@@ -86,8 +100,10 @@ class Settings(BaseSettings):
     SCRAPE_DELAY: int = int(os.getenv("SCRAPE_DELAY", "4"))
     MAX_JOBS: int = int(os.getenv("MAX_JOBS", "20"))
 
-    class Config:
-        env_file = ".env"
+    def novnc_url(self) -> str:
+        return novnc_connect_url(self.CAREEROPS_NOVNC_URL)
+
+    model_config = ConfigDict(env_file=".env", extra="ignore")
 
 settings = Settings()
 

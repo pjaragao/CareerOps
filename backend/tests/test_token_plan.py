@@ -10,7 +10,7 @@ def test_archetypes_and_keys():
     assert archetype_of("Senior Strategic Planning & Controlling Manager") == "finance"
     assert archetype_of("Associate Water Sector Specialist") == "infrastructure"
     assert archetype_of("Head Chef") is None
-    assert text_key("cover", "Acme Corp.", "en") == "cover:acme-corp:en"
+    assert text_key("cover", "Acme Corp.", "Senior AI Engineer", "en") == "cover:acme-corp:senior-ai-engineer:en"
 
 
 def test_documents_are_not_written_for_every_import(db, add_job, monkeypatch):
@@ -48,12 +48,12 @@ def test_a_family_cv_and_a_company_letter_are_reused(db, add_job, monkeypatch):
     arch = archetype_of(row["job_title"] or "")
     if arch:
         TextCache.put(text_key("cv", arch, "en"), "cv", "# Paulo\ncached cv")
-    TextCache.put(text_key("cover", row["company"], "en"), "cover", "Dear team, cached letter")
+    TextCache.put(text_key("cover", row["company"], row["job_title"] or "", "en"), "cover", "Dear team, cached letter")
     out = asyncio.run(JobPipelineService.generate_docs(job_id))
     got = _one("SELECT resume_markdown, cover_letter FROM public.job_listings WHERE id = %s", (job_id,))
     assert got["cover_letter"] == "Dear team, cached letter" and "cover_cached" in out and "cover" not in made
-    if arch:
-        assert got["resume_markdown"].endswith("cached cv") and "resume_archetype" in out and "resume" not in made
+    # cv_archetypes is disabled by default so each approved job receives a freshly tailored CV
+    assert "resume" in made and "resume_archetype" not in out
 
 
 def test_haiku_is_skipped_where_it_never_finished(db):

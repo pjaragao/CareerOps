@@ -618,20 +618,21 @@ def test_every_kind_of_comment_comes_from_one_call_and_switching_is_free(db, sql
 
     async def fake_skill(path, context, model_key="ai_model_writing"):
         calls.append(context)
-        return {"relevance": 80, "reason": "Tema seu", "comment": "Técnico v1",
-                "variants": {k: f"{k} v{len(calls)}" for k in COMMENT_ANGLES} | {"tecnico": f"Técnico v{len(calls)}", "intruso": "x"}}
+        return {"relevance": 80, "reason": "Tema seu", "comment": "insight v1",
+                "post_pattern": "tese", "recommended_angle": "insight", "pattern_reason": "Post de tese técnica",
+                "variants": {k: f"{k} v{len(calls)}" for k in COMMENT_ANGLES} | {"intruso": "x"}}
 
     monkeypatch.setattr("app.services.linkedin_copilot_service._skill", fake_skill)
     url = "https://www.linkedin.com/feed/update/urn:li:activity:7/"
     item = asyncio.run(Copilot.add_engagement("Um post sobre modelos de dados", url))
     assert len(calls) == 1 and [k for k, *_ in calls[0]["angles"]] == list(COMMENT_ANGLES)
-    assert item["comment_draft"] == "Técnico v1" and set(item["comment_variants"]) == set(COMMENT_ANGLES)
+    assert item["comment_draft"] == "insight v1" and set(item["comment_variants"]) == set(COMMENT_ANGLES)
     Auto.sync_proposals()
     a = _one("SELECT * FROM public.automation_actions WHERE kind = 'comment'")
-    assert a["payload"]["variants"]["elogio"] == "elogio v1" and a["payload"]["post_full"] == "Um post sobre modelos de dados"
-    # another kind: already drafted, no new AI call
+    assert a["payload"]["variants"]["contraponto"] == "contraponto v1" and a["payload"]["post_full"] == "Um post sobre modelos de dados"
+    # another kind (and legacy alias mapping): already drafted, no new AI call
     out = asyncio.run(Auto.revise(a["id"], "", angle="elogio"))
-    assert len(calls) == 1 and out["payload"]["text"] == "elogio v1"
+    assert len(calls) == 1 and out["payload"]["text"] == "sintese v1"
     # a request of yours: a new call, all the versions again
     out = asyncio.run(Auto.revise(a["id"], "mais curto"))
     assert len(calls) == 2 and out["payload"]["variants"]["pergunta"] == "pergunta v2"
@@ -786,6 +787,19 @@ def test_a_captcha_session_runs_only_those_one_at_a_time(db, sql):
     assert status_of(other["id"]) == "queued"
     Auto.captcha_session_stop()
     assert not Auto.captcha_session_active()
+
+
+def test_captcha_session_start_routes_missing_cv_jobs_through_approved(db, add_job, sql):
+    job_no_cv = add_job(job_id="901", resume=None, cover=None, title="AI Engineer")
+    job_with_cv = add_job(job_id="902", resume="# CV", cover="Carta", title="AI Engineer")
+    a_no = Auto.create_action("apply", "apply:901", "Vaga Sem CV", "https://jobs.e.example/1", {}, status="queued", target_type="job", target_id=job_no_cv["id"], lane="ats")
+    a_yes = Auto.create_action("apply", "apply:902", "Vaga Com CV", "https://jobs.e.example/2", {}, status="queued", target_type="job", target_id=job_with_cv["id"], lane="ats")
+    sql("UPDATE public.automation_actions SET status = 'needs_user', error_code = 'captcha' WHERE id IN (%s, %s)", (a_no["id"], a_yes["id"]))
+    Auto.captcha_session_start(30)
+    assert status_of(a_no["id"]) == "approved"
+    assert status_of(a_yes["id"]) == "queued"
+    Auto.captcha_session_stop()
+    assert status_of(a_no["id"]) == "needs_user"
 
 
 def test_a_live_item_stopping_at_the_captcha_goes_back_to_the_worker(db, sql):

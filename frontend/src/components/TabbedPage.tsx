@@ -20,7 +20,7 @@ const TabbedPage = ({ title, subtitle, tabs }: { title?: string; subtitle?: stri
           {subtitle && <p style={{ color: 'var(--text-muted)' }}>{subtitle}</p>}
         </div>
       )}
-      <div style={{ display: 'flex', gap: 8, marginBottom: '1.5rem', flexWrap: 'wrap' }}>
+      <div className="tab-bar">
         {tabs.map(t => (
           <button key={t.id} className={`btn ${t.id === active.id ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setParams({ tab: t.id }, { replace: true })}>

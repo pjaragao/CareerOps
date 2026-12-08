@@ -133,21 +133,36 @@ def _score(value: Any) -> int:
         return 0
 
 
-# Kinds of comment the AI can write (the extension shows one button each). "tecnico" is the default.
+# 5 distinct comment archetypes (the AI classifies the post pattern first and recommends the best fit).
 COMMENT_ANGLES = {
-    "tecnico": ("Discussão técnica",
-                "Discuss the idea technically: a mechanism, a trade-off, a limit or a condition under which it works or fails. No personal story."),
-    "elogio": ("Elogio + problema que resolve",
-               "Short: say plainly what is good about the solution, then name one concrete problem it solves (or risk it removes). Two or three sentences. No personal story."),
-    "pergunta": ("Pergunta técnica",
-                 "One brief acknowledgement, then one sharp, specific technical question the post leaves open (scale, edge case, cost, data, validation). No personal story."),
-    "contraponto": ("Contraponto respeitoso",
-                    "Agree with what holds, then add a respectful caveat: a case where it does not apply, a hidden cost or a risk, and what would mitigate it. No personal story."),
-    "complemento": ("Complemento / recurso",
-                    "Extend the post with one related technique, tool, standard or metric that pairs well with it, and why. No personal story."),
-    "experiencia": ("Relacionar com sua experiência",
-                    "Connect the point to the professional's real work, from the knowledge base: what was done, what problem appeared, how this idea addresses it. Keep it about the idea, not self-promotion."),
+    "insight": ("Insight técnico",
+                "Unpack a non-obvious mechanism, system trade-off, or hidden failure mode behind the post's core idea. Elevate the technical conversation without talking about yourself."),
+    "pergunta": ("Pergunta afiada",
+                 "React briefly to one specific detail in the post, then ask ONE concrete, high-signal question the post leaves open (evals, failure recovery, latency/cost economics, governance, or scaling limits) that invites the author and senior peers to reply."),
+    "contraponto": ("Contraponto construtivo",
+                    "Validate what holds, then introduce a real-world boundary condition, hidden operational cost, or edge case where the approach breaks—and the guardrail or design pattern that mitigates it. Respectful, never pedantic."),
+    "sintese": ("Ponte sistêmica",
+                "Reframe the post's point through a crisp systems-engineering mental model, production lifecycle lens (evals, observability, guardrails, unit economics), or cross-domain analogy in 2–4 punchy sentences."),
+    "bastidor": ("Evidência real",
+                 "Drop ONE ultra-specific, verifiable technical finding or production lesson from the candidate's real work (e.g., evals, post-training, guardrails, ERP/finance modeling) focused entirely on the transferable lesson—NEVER use the cliché 'at my company I did X -> problem -> solution' template."),
 }
+
+LEGACY_ANGLE_MAP = {
+    "tecnico": "insight",
+    "elogio": "sintese",
+    "complemento": "sintese",
+    "experiencia": "bastidor",
+    "pergunta": "pergunta",
+    "contraponto": "contraponto",
+}
+
+
+def normalize_angle(angle: Optional[str]) -> Optional[str]:
+    if not angle:
+        return None
+    if angle in COMMENT_ANGLES:
+        return angle
+    return LEGACY_ANGLE_MAP.get(angle)
 
 
 def _voice():
@@ -406,36 +421,48 @@ class LinkedInCopilotService:
     @staticmethod
     async def add_engagement(post_text: str, post_url: Optional[str] = None, author_name: Optional[str] = None,
                              author_headline: Optional[str] = None, other_comments: Optional[str] = None,
-                             instruction: Optional[str] = None, regenerate: bool = False, angle: Optional[str] = None) -> dict:
-        """Drafts a comment in every kind (COMMENT_ANGLES) with one AI call; comment_draft is the chosen kind.
-        A post already in the queue returns its draft; asking for another kind that is already drafted only switches
-        to it (no AI call). A new draft is written when you ask for one (regenerate) or give an instruction."""
-        angle = angle if angle in COMMENT_ANGLES else None
+                             instruction: Optional[str] = None, regenerate: bool = False, angle: Optional[str] = None,
+                             post_meta: Optional[dict] = None) -> dict:
+        """Classifies the post pattern, recommends the best-fitting archetype, and drafts 5 distinct comment options in one call.
+        Cached variants switch cleanly when neither regenerate nor instruction is set; regenerate=True always forces a fresh AI pass."""
+        requested_angle = normalize_angle(angle)
         existing = _one("SELECT * FROM public.linkedin_engagement WHERE post_url = %s", (post_url,)) if post_url else None
-        if existing and angle and not instruction and (existing.get("comment_variants") or {}).get(angle):
-            return _one("UPDATE public.linkedin_engagement SET comment_draft = %s WHERE id = %s RETURNING *",
-                        (existing["comment_variants"][angle], existing["id"]))
-        if existing and not (regenerate or instruction or angle):
+        if existing and requested_angle and not regenerate and not instruction:
+            existing_variants = existing.get("comment_variants") or {}
+            chosen_cached = existing_variants.get(requested_angle) or (existing_variants.get(angle) if angle else None)
+            if chosen_cached:
+                return _one("UPDATE public.linkedin_engagement SET comment_draft = %s WHERE id = %s RETURNING *",
+                            (chosen_cached, existing["id"]))
+        if existing and not (regenerate or instruction or requested_angle):
             return existing
         own_recent = [r["comment_draft"][:220] for r in _rows("""
             SELECT comment_draft FROM public.linkedin_engagement
-             WHERE comment_draft IS NOT NULL AND status IN ('done', 'pending') ORDER BY created_at DESC LIMIT 8
+             WHERE comment_draft IS NOT NULL AND status = 'done' ORDER BY COALESCE(done_at, created_at) DESC LIMIT 8
         """)]
-        angle = angle or "tecnico"
         ai = await _skill("linkedin/engagement_comment.md", {
             "post_text": post_text[:6000], "post_url": post_url, "author_name": author_name, "author_headline": author_headline,
+            "post_meta": post_meta,
             "lang_name": detect_language(post_text), "other_comments": (other_comments or "")[:3000], "own_recent": own_recent,
             "instruction": (instruction or "")[:1000],
             "previous_draft": existing.get("comment_draft") if existing else None,
-            "angle": angle, "angles": [(k, label, rule) for k, (label, rule) in COMMENT_ANGLES.items()],
+            "requested_angle": requested_angle,
+            "angles": [(k, label, rule) for k, (label, rule) in COMMENT_ANGLES.items()],
         })
         relevance = _score(ai.get("relevance"))
-        variants = {k: v.strip() for k, v in (ai.get("variants") or {}).items()
-                    if k in COMMENT_ANGLES and isinstance(v, str) and v.strip()} if isinstance(ai.get("variants"), dict) else {}
-        comment = (ai.get("comment") or "").strip() or variants.get(angle) or next(iter(variants.values()), None)
+        raw_variants = ai.get("variants") if isinstance(ai.get("variants"), dict) else {}
+        variants: Dict[str, str] = {}
+        for k, v in raw_variants.items():
+            nk = normalize_angle(k)
+            if nk and isinstance(v, str) and v.strip():
+                variants.setdefault(nk, v.strip())
+        recommended_angle = normalize_angle(ai.get("recommended_angle")) or "insight"
+        chosen_angle = requested_angle or recommended_angle
+        comment = variants.get(chosen_angle) or (ai.get("comment") or "").strip() or next(iter(variants.values()), None)
         if comment:
-            variants.setdefault(angle, comment)
-        variants = Json(variants) if variants else None
+            variants.setdefault(chosen_angle, comment)
+        variants_json = Json(variants) if variants else None
+        post_pattern = (ai.get("post_pattern") or "").strip()[:60] or None
+        pattern_reason = (ai.get("pattern_reason") or "").strip()[:400] or None
         topic, stance = ai.get("topic") or None, ai.get("stance") or None
         instruction = (instruction or "").strip()[:1000] or None
         if existing:
@@ -443,15 +470,18 @@ class LinkedInCopilotService:
             status = "pending" if (instruction or relevance >= MIN_SCORE) and comment else "skipped"
             return _one("""
                 UPDATE public.linkedin_engagement SET relevance = %s, reason = %s, comment_draft = %s, status = %s,
-                       topic = %s, stance = %s, instruction = COALESCE(%s, instruction), comment_variants = %s
+                       topic = %s, stance = %s, instruction = COALESCE(%s, instruction), comment_variants = %s,
+                       post_pattern = %s, recommended_angle = %s, pattern_reason = %s
                  WHERE id = %s RETURNING *
-            """, (relevance, ai.get("reason"), comment, status, topic, stance, instruction, variants, existing["id"]))
+            """, (relevance, ai.get("reason"), comment, status, topic, stance, instruction, variants_json,
+                  post_pattern, recommended_angle, pattern_reason, existing["id"]))
         return _one("""
             INSERT INTO public.linkedin_engagement (post_url, author_name, author_headline, post_text, relevance, reason, comment_draft, status,
-                                                    topic, stance, instruction, comment_variants)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING *
+                                                    topic, stance, instruction, comment_variants, post_pattern, recommended_angle, pattern_reason)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING *
         """, (post_url, author_name, author_headline, post_text, relevance, ai.get("reason"),
-              comment, "pending" if (instruction or relevance >= MIN_SCORE) and comment else "skipped", topic, stance, instruction, variants))
+              comment, "pending" if (instruction or relevance >= MIN_SCORE) and comment else "skipped", topic, stance, instruction, variants_json,
+              post_pattern, recommended_angle, pattern_reason))
 
     @staticmethod
     async def draft_reply(post_text: str, target_text: str, thread: Optional[str] = None, target_author: Optional[str] = None,

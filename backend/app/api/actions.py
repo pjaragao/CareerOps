@@ -72,7 +72,8 @@ async def generate_cover_letter(job_id: int, options: ActionOptions):
     job = JobService.get_job_by_id(job_id)
     if not job: raise HTTPException(status_code=404)
     profile = ProfileService.get_profile()
-    p = ProfileService._get_flattened_profile(profile, "pt")
+    lang_name = get_job_lang(job)
+    p = ProfileService._get_flattened_profile(profile, "pt" if lang_name == "Portuguese" else "en")
     profile_summary = f"Summary: {p.get('about','')}\nExperience: {json.dumps(p.get('experience',[]))}"
     
     tone_instr = get_tone_instruction(options.tone)
@@ -80,7 +81,7 @@ async def generate_cover_letter(job_id: int, options: ActionOptions):
     result = await SkillService.run_skill(
         "jobs/cover_letter.md",
         {
-            "lang_name": get_job_lang(job),
+            "lang_name": lang_name,
             "tone_instruction": tone_instr,
             "job_title": job['job_title'],
             "company": job['company'],
@@ -105,7 +106,8 @@ async def chat_with_job(job_id: int, options: ActionOptions):
     job = JobService.get_job_by_id(job_id)
     if not job: raise HTTPException(status_code=404)
     profile = ProfileService.get_profile()
-    p = ProfileService._get_flattened_profile(profile, "pt")
+    lang_name = get_job_lang(job)
+    p = ProfileService._get_flattened_profile(profile, "pt" if lang_name == "Portuguese" else "en")
     profile_summary = f"Summary: {p.get('about','')}\nSkills: {', '.join(p.get('skills',[]))}"
     
     tone_instr = get_tone_instruction(options.tone)
@@ -114,7 +116,7 @@ async def chat_with_job(job_id: int, options: ActionOptions):
         "common/chat.md",
         {
             "tone_instruction": tone_instr,
-            "lang_name": get_job_lang(job),
+            "lang_name": lang_name,
             "profile_summary": profile_summary,
             "job_title": job['job_title'],
             "company": job['company'],
@@ -134,7 +136,8 @@ async def generate_outreach(job_id: int, type: str = "dm", options: ActionOption
     tone_instr = get_tone_instruction(options.tone if options else "semi-formal")
     
     profile = ProfileService.get_profile()
-    p = ProfileService._get_flattened_profile(profile, "pt")
+    lang_name = get_job_lang(job)
+    p = ProfileService._get_flattened_profile(profile, "pt" if lang_name == "Portuguese" else "en")
     profile_summary = f"Summary: {p.get('about','')}\nSkills: {', '.join(p.get('skills',[]))}"
     
     result = await SkillService.run_skill(
@@ -144,7 +147,7 @@ async def generate_outreach(job_id: int, type: str = "dm", options: ActionOption
             "profile_summary": profile_summary,
             "job_title": job['job_title'],
             "company": job['company'],
-            "lang_name": get_job_lang(job),
+            "lang_name": lang_name,
             "tone_instruction": tone_instr,
             "orientation": options.orientation if options else "",
             "job_description": job['description'][:3000]

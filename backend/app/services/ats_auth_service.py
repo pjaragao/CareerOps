@@ -198,24 +198,43 @@ class AtsAuthService:
                 "is_new": False,
             }
         pwd = generate_password()
-        AtsAuthService._tell_password(host, resolved_email, pwd, "conta nova")
         created = _one(
             """
             INSERT INTO public.automation_site_accounts (site_key, domain, email, password, status)
             VALUES (%s, %s, %s, %s, 'pending')
-            ON CONFLICT (site_key) DO UPDATE SET last_used_at = NOW(), updated_at = NOW()
+            ON CONFLICT (site_key) DO NOTHING
             RETURNING *
             """,
             (key, host[:255], resolved_email, pwd),
         )
+        if created:
+            AtsAuthService._tell_password(host, resolved_email, pwd, "conta nova")
+            return {
+                "site_key": created["site_key"],
+                "domain": created["domain"],
+                "email": created["email"],
+                "password": created["password"],
+                "status": created["status"],
+                "notes": created["notes"],
+                "is_new": True,
+            }
+        existing_race = _one(
+            """
+            UPDATE public.automation_site_accounts
+               SET last_used_at = NOW(), updated_at = NOW()
+             WHERE site_key = %s
+            RETURNING *
+            """,
+            (key,),
+        )
         return {
-            "site_key": created["site_key"],
-            "domain": created["domain"],
-            "email": created["email"],
-            "password": created["password"],
-            "status": created["status"],
-            "notes": created["notes"],
-            "is_new": True,
+            "site_key": existing_race["site_key"],
+            "domain": existing_race["domain"],
+            "email": existing_race["email"],
+            "password": existing_race["password"],
+            "status": existing_race["status"],
+            "notes": existing_race["notes"],
+            "is_new": False,
         }
 
     @staticmethod

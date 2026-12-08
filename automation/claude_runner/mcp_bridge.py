@@ -279,7 +279,7 @@ def lane_of(action: Optional[dict]) -> str:
 
 
 # slots: where a task runs. Two on company sites (2026-11-17: the second in its own isolated browser context), one on LinkedIn
-ATS_SLOTS = 4   # company-site agents in parallel (2026-11-19: from 2 to 4)
+ATS_SLOTS = int(os.environ.get("ATS_SLOTS", "2"))
 SLOT_LANE = {"ats": "ats", **{f"ats{n}": "ats" for n in range(2, ATS_SLOTS + 1)}, "linkedin": "linkedin"}
 
 

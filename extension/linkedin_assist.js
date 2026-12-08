@@ -339,12 +339,22 @@
             text = card.body;
         }
         const who = authorEl ? { name: clean(authorEl.innerText).split('\n')[0], headline: headlineEl ? clean(headlineEl.innerText) : null } : actorOf(post);
+        const postText = clean(text).slice(0, 6000);
+        const post_meta = {
+            has_image: !!post.querySelector('.update-components-image, img.feed-shared-image__image'),
+            has_video: !!post.querySelector('video, .update-components-linkedin-video'),
+            has_carousel: !!post.querySelector('.update-components-document, .feed-shared-document'),
+            is_poll: !!post.querySelector('.update-components-poll, [data-test-id*="poll"]'),
+            ends_with_question: /\?\s*$/.test(postText.slice(-160)),
+            char_count: postText.length,
+        };
         return {
             post_url: postUrl(postUrn(post)),
-            post_text: clean(text).slice(0, 6000),
+            post_text: postText,
             author_name: who ? who.name : null,
             author_headline: who && who.headline ? who.headline.slice(0, 300) : null,
             other_comments: clean(comments).slice(0, 3000) || null,
+            post_meta,
         };
     }
 
@@ -372,7 +382,8 @@
         const res = await api('POST', '/engagement', { ...info, instruction: opts.instruction || null, regenerate: !!opts.regenerate, angle: opts.angle || null });
         if (!res.ok) { status.textContent = errText(res); status.style.color = '#d63031'; return; }
         const item = res.data;
-        status.textContent = `Relevância ${item.relevance ?? '?'} — ${item.reason || ''}`;
+        const patternHint = item.post_pattern ? ` · padrão: ${item.post_pattern}` : '';
+        status.textContent = `Relevância ${item.relevance ?? '?'}${patternHint} — ${item.pattern_reason || item.reason || ''}`;
         const again = (instruction, angle = opts.angle) => draftComment(post, anchor, { instruction, angle, regenerate: true });
         if (item.status === 'skipped' || !item.comment_draft) {
             line(box, 'A IA sugere não comentar este post (pouco ligado aos seus mercados).', '#999');
@@ -380,6 +391,9 @@
             return;
         }
         const ta = editor(box, item.comment_draft);
+        post.__careeropsCommentRef = { id: item.id, ta };
+        const variants = item.comment_variants || {};
+        let currentAngle = opts.angle || item.recommended_angle || Object.keys(variants).find((k) => variants[k] === item.comment_draft) || 'insight';
         const actions = document.createElement('div');
         actions.appendChild(button('Inserir no comentário', async () => {
             const ed = await openCommentBox(post);
@@ -389,27 +403,48 @@
             watchCommentSubmit(post, item.id, ta);
         }));
         actions.appendChild(button('Copiar', () => navigator.clipboard.writeText(ta.value).then(() => toast('Copiado')), false));
-        actions.appendChild(button('🔄 Gerar outro', () => again(opts.instruction), false));
+        actions.appendChild(button('🔄 Gerar outro', () => again(opts.instruction, currentAngle), false));
         actions.appendChild(button('Já comentei', () => api('PATCH', `/engagement/${item.id}`, { status: 'done', comment_draft: ta.value }).then(() => { toast('Registrado'); box.remove(); saveCommented(post, ta.value); }), false));
         actions.appendChild(button('Pular', () => api('PATCH', `/engagement/${item.id}`, { status: 'skipped' }).then(() => box.remove()), false));
         box.appendChild(actions);
-        // the versions were drafted together: switching only picks another one (no new AI call)
-        angleRow(box, opts.angle || 'tecnico', (a) => draftComment(post, anchor, { angle: a }), item.comment_variants || {});
+        // Instant client-side switching when the variant is already generated; falls back to AI only if missing.
+        angleRow(box, currentAngle, item.recommended_angle, (a) => {
+            if (variants[a]) {
+                currentAngle = a;
+                ta.value = variants[a];
+                api('PATCH', `/engagement/${item.id}`, { comment_draft: ta.value });
+                return true;
+            }
+            draftComment(post, anchor, { angle: a });
+            return false;
+        }, variants);
         likeToggle(box, 'Curtir o post ao comentar');
-        promptRow(box, 'Refazer com um pedido (ex.: mais curto, discorde com educação)', again);
+        promptRow(box, 'Refazer com um pedido (ex.: mais curto, discorde com educação)', (v) => again(v, currentAngle));
     }
 
-    // Kind of comment: one chip per angle (backend COMMENT_ANGLES); a click writes a new draft with that angle
+    // 5 distinct comment archetypes (backend COMMENT_ANGLES)
     const COMMENT_ANGLES = [
-        ['tecnico', 'Técnico'], ['elogio', 'Elogio + problema'], ['pergunta', 'Pergunta'],
-        ['contraponto', 'Contraponto'], ['complemento', 'Complemento'], ['experiencia', 'Minha experiência'],
+        ['insight', 'Insight técnico'], ['pergunta', 'Pergunta afiada'], ['contraponto', 'Contraponto'],
+        ['sintese', 'Ponte sistêmica'], ['bastidor', 'Evidência real'],
     ];
-    function angleRow(box, current, onPick, variants = {}) {
+    function angleRow(box, current, recommended, onPick, variants = {}) {
         const row = document.createElement('div');
         row.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;font:12px system-ui,sans-serif';
+        const buttons = new Map();
+        const styleBtn = (b, active) => {
+            b.style.background = active ? '#6c5ce7' : '#f1f2f6';
+            b.style.color = active ? '#fff' : '#2d3436';
+            b.style.borderColor = active ? '#6c5ce7' : '#dcdde1';
+        };
         for (const [key, label] of COMMENT_ANGLES) {
-            const b = button(label, () => onPick(key), key === current);
+            const text = key === recommended ? `★ ${label}` : label;
+            const b = button(text, () => {
+                if (onPick(key)) {
+                    for (const [k, btn] of buttons) styleBtn(btn, k === key);
+                }
+            }, key === current);
             b.title = variants[key] || 'Gerar um comentário neste estilo';
+            buttons.set(key, b);
             row.appendChild(b);
         }
         box.appendChild(row);
@@ -440,6 +475,7 @@
 
     // When you click LinkedIn's own submit button in this post, the queue item is marked as done
     function watchCommentSubmit(post, id, ta) {
+        post.__careeropsCommentRef = { id, ta };
         if (post.__careeropsWatch) return;
         post.__careeropsWatch = true;
         post.addEventListener('click', (e) => {
@@ -447,7 +483,8 @@
             if (!b) return;
             const label = (b.innerText || b.getAttribute('aria-label') || '').toLowerCase();
             if (b.className.includes('comments-comment-box__submit-button') || ['publicar', 'post', 'comentar', 'comment'].includes(label.trim())) {
-                api('PATCH', `/engagement/${id}`, { status: 'done', comment_draft: ta.value });
+                const ref = post.__careeropsCommentRef || { id, ta };
+                api('PATCH', `/engagement/${ref.id}`, { status: 'done', comment_draft: ref.ta.value });
                 post.querySelectorAll('.careerops-card').forEach((c) => c.remove());
                 toast('Comentário registrado no CareerOps');
             }
@@ -2576,6 +2613,7 @@
         const m = location.hash.match(/careerops-run=(\d+)\.([\w-]+)/);
         if (!m || managedStarted || !(await managedReady())) return;
         managedStarted = true;
+        window.__careeropsManagedStarted = true;
         const nonce = m[2];
         const res = await managedApi('GET', `/automation/actions/${m[1]}/run?nonce=${encodeURIComponent(nonce)}`);
         if (!res.ok) { activity('Automação: ação não reconhecida pelo sistema'); return; }   // nothing happens without the backend's word

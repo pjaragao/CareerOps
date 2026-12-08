@@ -125,12 +125,12 @@ const ProfilePage = () => {
 
   return (
     <div className="animate-fade-in">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <h1 style={{ fontSize: '2rem', fontWeight: 700, marginBottom: '0.5rem' }}>Meu Perfil</h1>
           <p style={{ color: 'var(--text-muted)' }}>Dados profissionais e os CVs base (exterior e Brasil). O perfil do LinkedIn é importado pela extensão.</p>
         </div>
-        <div style={{ display: 'flex', gap: '1rem' }}>
+        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
           <label className="btn btn-secondary" style={{ cursor: 'pointer' }}>
             <Wand2 size={18} /> AI Onboarding
             <input type="file" hidden onChange={handleFileUpload} accept=".pdf,.doc,.docx" />
@@ -142,7 +142,7 @@ const ProfilePage = () => {
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '250px 1fr', gap: '2rem' }}>
-        <div className="panel" style={{ height: 'max-content', padding: '0.5rem' }}>
+        <div className="panel profile-side-tabs" style={{ height: 'max-content', padding: '0.5rem' }}>
           {[
             { id: 'personal', icon: <User size={18} />, label: 'Personal Info' },
             { id: 'about', icon: <Code size={18} />, label: 'About / Summary' },

@@ -48,8 +48,8 @@ const errMsg = (e: unknown): string => {
 // ── Modal ─────────────────────────────────────────────────────────────────
 // Portal to <body>: the page's fade-in animation (transform) would otherwise pin "fixed" to the page, not the window
 const Modal = ({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) => createPortal(
-  <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-    <div className="panel" onClick={e => e.stopPropagation()} style={{ width: 'min(640px, 100%)', maxHeight: '90vh', overflow: 'auto', marginBottom: 0 }}>
+  <div onClick={onClose} className="mobile-modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+    <div className="panel mobile-modal-sheet" onClick={e => e.stopPropagation()} style={{ width: 'min(640px, 100%)', maxHeight: '90vh', overflow: 'auto', marginBottom: 0 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
         <h3>{title}</h3>
         <button className="btn btn-secondary" style={{ padding: 6 }} onClick={onClose}><X size={16} /></button>
@@ -447,7 +447,7 @@ const EngagementTab = () => {
         <th style={th}>REL.</th><th style={th}>AUTOR & POST</th><th className="hide-sm" style={th}>COMENTÁRIO SUGERIDO</th><th style={{ ...th, textAlign: 'right' }}>AÇÕES</th>
       </>}>
         {data.items.map(item => (
-          <EngagementRow key={item.id} item={item} open={open === item.id} onToggle={() => setOpen(open === item.id ? null : item.id)} onMark={mark} />
+          <EngagementRow key={item.id} item={item} open={open === item.id} onToggle={() => setOpen(open === item.id ? null : item.id)} onMark={mark} onRefresh={load} />
         ))}
       </DenseTable>
       {!data.items.length && <p style={muted}>Fila vazia. No feed, o botão ✨ IA da extensão rascunha o comentário e coloca o post aqui.</p>}
@@ -455,16 +455,61 @@ const EngagementTab = () => {
   );
 };
 
-const EngagementRow = ({ item, open, onToggle, onMark }: {
-  item: EngagementItem; open: boolean; onToggle: () => void; onMark: (id: number, s: 'done' | 'skipped', c?: string) => void;
+const COMMENT_ANGLES: [string, string][] = [
+  ['insight', 'Insight técnico'],
+  ['pergunta', 'Pergunta afiada'],
+  ['contraponto', 'Contraponto'],
+  ['sintese', 'Ponte sistêmica'],
+  ['bastidor', 'Evidência real'],
+  ['tecnico', 'Técnico (legado)'],
+  ['elogio', 'Elogio (legado)'],
+  ['complemento', 'Complemento (legado)'],
+  ['experiencia', 'Experiência (legado)'],
+];
+
+const EngagementRow = ({ item, open, onToggle, onMark, onRefresh }: {
+  item: EngagementItem; open: boolean; onToggle: () => void; onMark: (id: number, s: 'done' | 'skipped', c?: string) => void; onRefresh: () => void;
 }) => {
   const [comment, setComment] = useState(item.comment_draft || '');
+  const [ask, setAsk] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { setComment(item.comment_draft || ''); }, [item.comment_draft]);
+  const variants = item.comment_variants || {};
+  const availableAngles = COMMENT_ANGLES.filter(([k]) => variants[k]);
+  const pickVariant = (key: string) => {
+    const next = variants[key];
+    if (!next) return;
+    setComment(next);
+    svc.updateEngagement(item.id, { comment_draft: next }).catch(() => {});
+  };
+  const regen = async (instruction?: string) => {
+    setBusy(true);
+    try {
+      const updated = await svc.addEngagement({
+        post_text: item.post_text,
+        post_url: item.post_url || undefined,
+        author_name: item.author_name || undefined,
+        instruction: instruction || undefined,
+        regenerate: true,
+      });
+      if (updated.comment_draft) setComment(updated.comment_draft);
+      setAsk('');
+      onRefresh();
+    } catch (e) {
+      alert(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <>
       <tr className="row-hover" style={{ borderBottom: open ? 'none' : '1px solid var(--border)', cursor: 'pointer' }} onClick={onToggle}>
         <td style={td}><span style={chip((item.relevance ?? 0) >= 70 ? '#00d4aa' : '#ffb020')}>{item.relevance ?? '?'}</span></td>
         <td style={{ ...td, maxWidth: 0, width: '50%' }}>
-          <strong style={{ color: '#fff' }}>{item.author_name || 'Autor desconhecido'}</strong>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <strong style={{ color: '#fff' }}>{item.author_name || 'Autor desconhecido'}</strong>
+            {item.post_pattern && <span style={chip('#6c5ce7')}>{item.post_pattern}</span>}
+          </div>
           <div style={{ ...muted, ...clamp(1) }}>{item.post_text}</div>
         </td>
         <td className="hide-sm" style={{ ...td, maxWidth: 0, width: '50%' }}><div style={{ ...muted, ...clamp(2) }}>{comment || '—'}</div></td>
@@ -483,10 +528,35 @@ const EngagementRow = ({ item, open, onToggle, onMark }: {
           <td colSpan={3} style={{ ...td, paddingTop: 0 }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: '1rem' }}>
               <div>
-                {item.reason && <p style={{ ...muted, marginBottom: 6 }}>{item.reason}</p>}
+                {(item.pattern_reason || item.reason) && <p style={{ ...muted, marginBottom: 6 }}>{item.pattern_reason || item.reason}</p>}
                 <div style={{ ...muted, maxHeight: 220, overflow: 'auto', whiteSpace: 'pre-wrap', background: 'rgba(0,0,0,0.2)', padding: '0.7rem', borderRadius: 10 }}>{item.post_text}</div>
               </div>
-              <textarea value={comment} onChange={e => setComment(e.target.value)} rows={7} style={{ ...field, resize: 'vertical' }} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                {availableAngles.length > 0 && (
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    {availableAngles.map(([k, label]) => {
+                      const active = comment === variants[k];
+                      const isRec = item.recommended_angle === k;
+                      return (
+                        <button key={k} type="button" onClick={() => pickVariant(k)}
+                          style={{ ...smallBtn, borderRadius: 999, border: '1px solid var(--border)', cursor: 'pointer',
+                            background: active ? 'rgba(0,212,170,0.18)' : 'rgba(255,255,255,0.05)',
+                            color: active ? '#00d4aa' : 'var(--text-muted)' }}>
+                          {isRec ? `★ ${label}` : label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                <textarea value={comment} onChange={e => setComment(e.target.value)} rows={6} style={{ ...field, resize: 'vertical' }} />
+                <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                  <input value={ask} onChange={e => setAsk(e.target.value)} placeholder="Pedir ajuste à IA (ex.: mais direto, traga caso de evals)"
+                    style={{ ...field, flex: 1 }} onKeyDown={e => { if (e.key === 'Enter' && ask.trim()) { e.preventDefault(); regen(ask.trim()); } }} />
+                  <button type="button" className="btn btn-secondary" style={smallBtn} disabled={busy} onClick={() => regen(ask.trim() || undefined)}>
+                    {busy ? 'Gerando…' : (ask.trim() ? '✨ Ajustar' : '🔄 Gerar outro')}
+                  </button>
+                </div>
+              </div>
             </div>
           </td>
         </tr>
@@ -910,7 +980,7 @@ const LinkedInCopilot = () => {
       <style>{'.copilot-page .panel { margin-bottom: 0; }'}</style>
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem 1.5rem', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
         <h1 style={{ fontSize: '1.6rem', fontWeight: 700, whiteSpace: 'nowrap' }}>LinkedIn Copilot</h1>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        <div className="tab-bar" style={{ marginBottom: 0 }}>
           {TABS.map(t => (
             <button key={t.id} className={`btn ${tab === t.id ? 'btn-primary' : 'btn-secondary'}`} style={{ padding: '0.45rem 0.9rem' }}
               onClick={() => { setTab(t.id); setParams({ tab: t.id }, { replace: true }); }}>{t.icon} {t.label}</button>

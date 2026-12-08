@@ -10,6 +10,19 @@ export interface STARStory {
   tags: string[];
 }
 
+export interface InterviewQuestion {
+  text: string;
+  category: string;
+  intent: string;
+}
+
+export interface AnswerEvaluation {
+  score: number;
+  feedback: string;
+  improved_answer: string;
+  tips: string[];
+}
+
 export const interviewService = {
   getStories: async () => {
     const response = await api.get<{ stories: STARStory[] }>('/interview/stories');
@@ -25,6 +38,14 @@ export const interviewService = {
   },
   deleteStory: async (id: number) => {
     const response = await api.delete(`/interview/stories/${id}`);
+    return response.data;
+  },
+  generateQuestions: async (payload: { job_id?: number; job_title?: string; job_description?: string; count?: number }) => {
+    const response = await api.post<{ questions: InterviewQuestion[] }>('/interview/questions', payload);
+    return response.data.questions;
+  },
+  evaluateAnswer: async (payload: { question: string; answer: string; job_title?: string }) => {
+    const response = await api.post<AnswerEvaluation>('/interview/evaluate-answer', payload);
     return response.data;
   }
 };

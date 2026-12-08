@@ -74,7 +74,7 @@ function notifyPopup(msg) {
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     if (request.action === 'importProfile') {
         console.log('Background: Received profile data, attempting multi-IP sync...');
-        
+
         const endpoints = API_BASES.map((b) => b + '/profile/import-extension');
 
         async function trySync() {
@@ -108,7 +108,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             });
         });
 
-        return true; 
+        return true;
     } else if (request.action === 'importJob') {
         console.log('Background: Received job data...');
         const endpoints = API_BASES.map((b) => b + '/jobs/import-extension');
@@ -303,7 +303,9 @@ async function backendFile(path) {
     const base = managed ? managed.apiBase.replace(/\/$/, '') : await apiBase();
     if (!base) return { ok: false, detail: 'Backend do CareerOps indisponível' };
     try {
-        const res = await fetch(base + path);
+        const headers = {};
+        if (managed && managed.token) headers['X-CareerOps-Token'] = managed.token;
+        const res = await fetch(base + path, { headers });
         if (!res.ok) return { ok: false, detail: ((await res.json().catch(() => ({}))).detail) || `HTTP ${res.status}` };
         const bytes = new Uint8Array(await res.arrayBuffer());
         let bin = '';
@@ -384,8 +386,8 @@ async function finishProspectCheck(tabId) {
     if (!checkTab || (tabId && tabId !== checkTab)) return;
     await chrome.storage.session.remove(['checkTab', 'checkPrevTab']);
     chrome.alarms.clear(CHECK_TIMEOUT);
-    await chrome.tabs.remove(checkTab).catch(() => {});
-    if (checkPrevTab) chrome.tabs.update(checkPrevTab, { active: true }).catch(() => {});
+    await chrome.tabs.remove(checkTab).catch(() => { });
+    if (checkPrevTab) chrome.tabs.update(checkPrevTab, { active: true }).catch(() => { });
 }
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {

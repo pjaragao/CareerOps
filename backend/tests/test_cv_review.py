@@ -193,3 +193,51 @@ def test_the_reviewer_comment_says_what_to_fix_one_line_each():
     text = cr.reasons({"issues": INVENTED["issues"] + CLEAN["issues"], "summary": "Inventou certificação"})
     assert "• CV: certificação AWS inventada → Remove the AWS certification" in text
     assert "◦ CV (observação): verbo fraco" in text and "Resumo do revisor: Inventou certificação" in text
+
+
+def test_pdf_markdown_to_html_escapes_symbols_and_renders_code_and_links():
+    from app.services.pdf_service import PDFService
+    md = (
+        "# Paulo\n"
+        "City | [GitHub](https://github.com/example)\n\n"
+        "## EXPERIENCE\n"
+        "- Lifted accuracy 49% -> 94% (>= 90% gate) across FP&A & `CetraBench`."
+    )
+    rendered = PDFService._markdown_to_html(md)
+    assert "-&gt;" in rendered and "&gt;=" in rendered and "FP&amp;A" in rendered
+    assert "<code>CetraBench</code>" in rendered
+    assert '<a href="https://github.com/example">GitHub</a>' in rendered
+
+
+def test_weasyprint_renders_resume_and_cover_offline_within_page_budget(monkeypatch):
+    import io
+    from pypdf import PdfReader
+    from app.services.pdf_service import PDFService
+
+    # Prove WeasyPrint works completely offline without Gotenberg
+    monkeypatch.setattr("app.core.config.settings.GOTENBERG_URL", "http://127.0.0.1:9")
+    bullets = "\n".join(f"- Delivered deterministic evaluation pipeline #{i} lifting strict accuracy from 49% to 94%." for i in range(1, 38))
+    resume_md = (
+        "# Paulo José Aragão Jr.\n"
+        "**Enterprise AI Systems & LLM Engineer**\n"
+        "Florianópolis, Brazil | +55 48 99999-1234 | p@example.com | [LinkedIn](https://linkedin.com/in/example)\n\n"
+        "## EXPERIENCE\n"
+        "### Senior AI Systems Architect - CentralOps | Florianópolis, Brazil | Jan 2024 - Present\n"
+        f"{bullets}\n"
+    )
+    resume_pdf = PDFService.generate_pdf(resume_md, "Paulo_Resume.pdf")
+    reader = PdfReader(io.BytesIO(resume_pdf))
+    assert 1 <= len(reader.pages) <= 2
+    assert "Paulo" in (reader.pages[0].extract_text() or "")
+
+    cover_md = "Dear Hiring Team,\n\nI am excited to apply for the Staff AI Systems role at Acme.\n\nBest regards,\nPaulo"
+    cover_pdf = PDFService.generate_pdf(cover_md, "Paulo_Cover_Letter.pdf")
+    cover_reader = PdfReader(io.BytesIO(cover_pdf))
+    assert len(cover_reader.pages) == 1
+
+
+def test_novnc_url_appends_autoconnect_and_resize_without_duplication():
+    from app.core.config import novnc_connect_url
+    assert novnc_connect_url("https://host.ts.net:6083/vnc.html") == "https://host.ts.net:6083/vnc.html?autoconnect=true&resize=scale"
+    assert novnc_connect_url("http://127.0.0.1:6080/vnc.html?autoconnect=false") == "http://127.0.0.1:6080/vnc.html?autoconnect=false&resize=scale"
+    assert novnc_connect_url("") == ""

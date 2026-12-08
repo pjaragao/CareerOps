@@ -8,7 +8,7 @@ set -e
 for name in $(env | cut -d= -f1); do
     case "$name" in
         PATH|HOME|HOSTNAME|LANG|LC_*|PWD|PYTHON*|GPG_KEY|PLAYWRIGHT_*|WORKER_ID|EXTENSION_DIR|ARTIFACTS_DIR|RUN_DIR) ;;
-        CAREEROPS_API_BASE|CAREEROPS_WORKER_TOKEN|CAPTCHA_SERVER_PORT|VNC_PASSWORD|BROWSER_MODE|BROWSER_EXTRA_ARGS|BROWSER_IGNORE_HTTPS_ERRORS) ;;
+        CAREEROPS_API_BASE|CAREEROPS_WORKER_TOKEN|CAPTCHA_SERVER_PORT|VNC_PASSWORD|VNC_NOPW|BROWSER_MODE|BROWSER_EXTRA_ARGS|BROWSER_IGNORE_HTTPS_ERRORS) ;;
         *) unset "$name" ;;
     esac
 done
@@ -19,14 +19,17 @@ Xvfb :99 -screen 0 1400x1000x24 -nolisten tcp &
 sleep 1
 fluxbox >/dev/null 2>&1 &
 
-if [ -n "$VNC_PASSWORD" ]; then
+if [ "${VNC_NOPW:-false}" = "true" ] || [ "${VNC_NOPW:-}" = "1" ]; then
+    x11vnc -display :99 -forever -shared -rfbport 5900 -localhost -quiet -nopw >/dev/null 2>&1 &
+    websockify --web /usr/share/novnc 6080 localhost:5900 >/dev/null 2>&1 &
+elif [ -n "$VNC_PASSWORD" ]; then
     x11vnc -display :99 -forever -shared -rfbport 5900 -localhost -quiet -passwd "$VNC_PASSWORD" >/dev/null 2>&1 &
     websockify --web /usr/share/novnc 6080 localhost:5900 >/dev/null 2>&1 &
 else
-    echo "VNC_PASSWORD not set: noVNC is off, you cannot sign in through it"
+    echo "Neither VNC_NOPW=true nor VNC_PASSWORD set: noVNC is off"
 fi
 
-unset VNC_PASSWORD   # only x11vnc needed it
+unset VNC_PASSWORD VNC_NOPW   # only x11vnc needed them
 
 mkdir -p /data/profiles /data/run
 # the Claude routine works in /tmp/careerops-run/<id> on the host; here that path leads to the action's CV and cover letter

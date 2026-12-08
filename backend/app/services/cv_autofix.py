@@ -25,7 +25,7 @@ MONTH_RANGE = re.compile(r"\b([A-Za-z]{3,9}\.?\s+((?:19|20)\d{2}))\s*[-–—]\s
 # first person singular -> third person, the verbs a CV bullet starts with (Portuguese)
 PT_VERBS = {
     "opero": "Opera", "desenvolvo": "Desenvolve", "construo": "Constrói", "lidero": "Lidera", "coordeno": "Coordena",
-    "gerencio": "Gerencia", "crio": "Cria", "projeto": "Projeta", "modelo": "Modela", "implemento": "Implementa",
+    "gerencio": "Gerencia", "crio": "Cria", "implemento": "Implementa",
     "automatizo": "Automatiza", "analiso": "Analisa", "estruturo": "Estrutura", "conduzo": "Conduz", "elaboro": "Elabora",
     "entrego": "Entrega", "mantenho": "Mantém", "integro": "Integra", "atuo": "Atua", "dirijo": "Dirige", "defino": "Define",
     "oriento": "Orienta", "negocio": "Negocia", "planejo": "Planeja", "monitoro": "Monitora", "otimizo": "Otimiza",
@@ -92,9 +92,13 @@ def autofix(markdown: str, base: str = "", portfolio_link: Optional[str] = None,
     if lang == "pt":
         text = impersonal_pt(text)
     text = DOUBLE_MONTH.sub(r"\1", text)   # repairs CVs already saved with "Feb Feb 2026"
-    keeps_portfolio = "[Portf" in text
-    # the contact line keeps a portfolio link it already has; the plain-character cleanup runs on every CV
-    text = cv_format.normalize(text, portfolio_link, lang == "pt", personal) if not keeps_portfolio else cv_format.ascii_clean(text)
+    resolved_portfolio = portfolio_link
+    if resolved_portfolio is None:
+        m = re.search(r"\[Portf[^\]]*\]\((https?://[^)]+)\)", text, re.I)
+        if m:
+            resolved_portfolio = m.group(1)
+    # normalize contact line, links and plain characters on every CV
+    text = cv_format.normalize(text, resolved_portfolio, lang == "pt", personal)
     if fit:
         fitted = fit(text)
         if fitted:

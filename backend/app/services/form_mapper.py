@@ -188,13 +188,14 @@ class FormMapper:
             (r"country of residence|^country$|^pais|^land\b|^pays|where do you (currently )?live|residence", country),
             (r"^(current )?location$|^localiza|where are you (currently )?(based|located)", lambda f: [c.get("city") or "Florianópolis, Santa Catarina, Brazil"]),
             # work authorization, relocation, schedule
+            (r"18 years|over 18|age of 18|legal age|minimum (working )?age|maior de 18|mayor de edad", yes),
+            (r"years|anos de|a[nñ]os de", years),
             (r"(legally )?authori[sz]ed to work|work permit|right to work|eligible to work|autoriza[cç][aã]o de trabalho|arbeitserlaubnis", authorized),
             (r"sponsor|(require|need).{0,20}visa", sponsorship),
             (r"relocat|mudar(-se)? para|willing to move|reubica", yes),
             (r"hybrid|on-?site|in the office|office \d|days (a|per) week|commute|presencial|h[ií]brido", yes),
             (r"only (looking for )?(a )?(fully )?remote|strictly remote|fully remote only", no),
             (r"remote", yes),
-            (r"18 years|over 18|age of 18|legal age|minimum (working )?age|maior de 18|mayor de edad", yes),
             (r"convicted|criminal|felony|pending charges|antecedentes", no),
             (r"currently (a |enrolled as a )?student|are you a student|estudante no momento|[eé]s estudiante", no),
             (r"how did you (hear|find)|where did you (hear|find)|referral source|source of (application|hire)|como (voc[eê] )?(soube|ficou sabendo)", const("LinkedIn", "Linkedin", "Social media", "Job board")),
@@ -226,9 +227,8 @@ class FormMapper:
             (r"current (job )?title|current (role|position)|cargo atual", const("Data & AI Engineer")),
             (r"walk away|dealbreaker|make you (want to )?leave|culture .* leave", lambda f: [s.get("dealbreakers_culture_or_environment_that_would_make_you_leave", "").replace(" (Paste in the language of the question.)", "")] if s.get("dealbreakers_culture_or_environment_that_would_make_you_leave") else None),
             (r"reason for leaving|motivo (da )?sa[ií]da", lambda f: None),   # needs the role it belongs to: left to the AI with the standing answers
-            # languages and years (after the rules above, which own their wording)
+            # languages (after the rules above, which own their wording)
             (r"english|ingl[eê]s|spanish|espanhol|portuguese|portugu[eê]s|french|german|franc[eê]s|alem[aã]o", language),
-            (r"years|anos de|a[nñ]os de", years),
         ]
 
     def answer(self, field: Dict[str, Any]) -> Optional[str]:
@@ -243,7 +243,9 @@ class FormMapper:
             value = fn(field)
             if value is None:
                 return None
-            return self._shape(kind, options, value)
+            shaped = self._shape(kind, options, value)
+            if shaped is not None:
+                return shaped
         return None
 
     def _shape(self, kind: str, options: List[str], value: Any) -> Optional[str]:

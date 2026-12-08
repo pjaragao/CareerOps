@@ -62,6 +62,20 @@ ADAPTERS = [
     Adapter("successfactors", ("successfactors.com", "successfactors.eu"), next_labels=("next", "continue", "save and continue"),
             submit_labels=("submit", "submit application")),
     Adapter("icims", ("icims.com",), next_labels=("next", "continue", "save and continue"), submit_labels=("submit", "submit application")),
+    Adapter("workable", ("apply.workable.com", "workable.com"), submit_labels=("submit application", "submit"), single_page=True),
+    Adapter("bamboohr", ("bamboohr.com",), submit_labels=("submit application", "submit"), single_page=True),
+    Adapter("rippling", ("rippling.com", "ats.rippling.com"), submit_labels=("submit application", "submit"), single_page=True),
+    Adapter("oracle", ("oraclecloud.com", "taleo.net"), next_labels=("next", "save and continue", "continue"), submit_labels=("submit", "submit application")),
+    Adapter("dayforce", ("dayforcehcm.com", "ultipro.com"), next_labels=("next", "continue", "save and continue"), submit_labels=("submit", "submit application")),
+    Adapter("jobvite", ("jobvite.com",), next_labels=("next", "continue"), submit_labels=("send application", "submit application", "submit")),
+    Adapter("jazzhr", ("applytojob.com",), submit_labels=("submit application", "submit"), single_page=True),
+    Adapter("breezy", ("breezy.hr",), submit_labels=("submit application", "submit"), single_page=True),
+    Adapter("pinpoint", ("pinpointhq.com",), submit_labels=("submit application", "submit"), single_page=True),
+    Adapter("gem", ("jobs.gem.com", "gem.com"), submit_labels=("submit application", "submit"), single_page=True),
+    Adapter("dover", ("app.dover.com", "dover.com"), submit_labels=("submit application", "submit"), single_page=True),
+    Adapter("gupy", ("gupy.io",), next_labels=("salvar e continuar", "continuar", "proximo", "avancar"),
+            submit_labels=("finalizar candidatura", "enviar candidatura", "submit")),
+    Adapter("wellfound", ("wellfound.com",), submit_labels=("submit application", "send application", "submit"), single_page=True),
 ]
 GENERIC = Adapter("generic")
 
@@ -85,79 +99,107 @@ def _matches(name: str, labels: Iterable[str]) -> bool:
     return bool(n) and any(n == norm(l) for l in labels)
 
 
+def _content_frames(page: Page) -> list:
+    """Main page + non-captcha child frames so embedded ATS forms (Greenhouse/Lever/Ashby/iCIMS) work uniformly."""
+    frames = [page]
+    for f in getattr(page, "frames", ()) or ():
+        furl = getattr(f, "url", "") or ""
+        if f is getattr(page, "main_frame", None):
+            continue
+        if re.search(r"hcaptcha\.com|recaptcha|challenges\.cloudflare\.com", furl, re.I):
+            continue
+        frames.append(f)
+    return frames
+
+
 async def ready_state(page: Page) -> Optional[dict]:
     """What the extension said about the step it filled last, or None while it has not finished one."""
-    try:
-        raw = await page.evaluate(f"() => document.documentElement.getAttribute('{ATTRIBUTE}')")
-    except PlaywrightError:
-        return None
-    if not raw:
-        return None
-    try:
-        import json
-        data = json.loads(raw)
-        return data if isinstance(data, dict) else None
-    except ValueError:
-        return None
+    import json
+    for target in _content_frames(page):
+        try:
+            raw = await target.evaluate(f"() => document.documentElement ? document.documentElement.getAttribute('{ATTRIBUTE}') : null")
+        except PlaywrightError:
+            continue
+        if not raw:
+            continue
+        try:
+            data = json.loads(raw)
+            if isinstance(data, dict):
+                return data
+        except ValueError:
+            continue
+    return None
 
 
 async def page_errors(page: Page) -> List[str]:
     """Visible validation errors after a click (aria-invalid fields, "required" messages)."""
-    try:
-        return await page.evaluate("""() => {
-            const out = [];
-            const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-            document.querySelectorAll('[aria-invalid="true"]').forEach((e) => { if (vis(e)) out.push((e.getAttribute('aria-label') || e.name || e.id || 'field').slice(0, 80)); });
-            document.querySelectorAll('[role="alert"], .error, .field-error, .invalid-feedback, [class*="error-message"], [data-automation-id="errorMessage"]').forEach((e) => {
-                const t = (e.innerText || '').trim(); if (t && vis(e)) out.push(t.slice(0, 120)); });
-            return out.slice(0, 12);
-        }""")
-    except PlaywrightError:
-        return []
+    out: List[str] = []
+    for target in _content_frames(page):
+        try:
+            errs = await target.evaluate("""() => {
+                const res = [];
+                const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+                document.querySelectorAll('[aria-invalid="true"]').forEach((e) => { if (vis(e)) res.push((e.getAttribute('aria-label') || e.name || e.id || 'field').slice(0, 80)); });
+                document.querySelectorAll('[role="alert"], .error, .field-error, .invalid-feedback, [class*="error-message"], [data-automation-id="errorMessage"]').forEach((e) => {
+                    const t = (e.innerText || '').trim(); if (t && vis(e)) res.push(t.slice(0, 120)); });
+                return res.slice(0, 12);
+            }""")
+            out.extend(errs or [])
+        except PlaywrightError:
+            continue
+    return out[:12]
 
 
 async def empty_required(page: Page) -> List[str]:
     """Visible required fields still empty (inputs, text areas, lists, radio groups): never submitted like that."""
-    try:
-        return await page.evaluate("""() => {
-            const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-            const out = [];
-            const groups = new Set();
-            document.querySelectorAll('input, textarea, select').forEach((e) => {
-                const req = e.required || e.getAttribute('aria-required') === 'true';
-                if (!req || !vis(e) || e.disabled || e.type === 'hidden') return;
-                if (e.type === 'radio' || e.type === 'checkbox') {
-                    if (!e.name || groups.has(e.name)) return;
-                    groups.add(e.name);
-                    const any = [...document.querySelectorAll(`input[name="${CSS.escape(e.name)}"]`)].some((x) => x.checked);
-                    if (!any) out.push(e.name.slice(0, 60));
-                    return;
-                }
-                if (e.type === 'file' ? !(e.files && e.files.length) : !String(e.value || '').trim())
-                    out.push((e.getAttribute('aria-label') || e.name || e.id || e.placeholder || 'field').slice(0, 60));
-            });
-            return out.slice(0, 12);
-        }""")
-    except PlaywrightError:
-        return []
+    out: List[str] = []
+    for target in _content_frames(page):
+        try:
+            missing = await target.evaluate("""() => {
+                const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+                const res = [];
+                const groups = new Set();
+                document.querySelectorAll('input, textarea, select').forEach((e) => {
+                    const req = e.required || e.getAttribute('aria-required') === 'true';
+                    if (!req || !vis(e) || e.disabled || e.type === 'hidden') return;
+                    if (e.type === 'radio' || e.type === 'checkbox') {
+                        if (!e.name || groups.has(e.name)) return;
+                        groups.add(e.name);
+                        const any = [...document.querySelectorAll(`input[name="${CSS.escape(e.name)}"]`)].some((x) => x.checked);
+                        if (!any) res.push(e.name.slice(0, 60));
+                        return;
+                    }
+                    if (e.type === 'file' ? !(e.files && e.files.length) : !String(e.value || '').trim())
+                        res.push((e.getAttribute('aria-label') || e.name || e.id || e.placeholder || 'field').slice(0, 60));
+                });
+                return res.slice(0, 12);
+            }""")
+            out.extend(missing or [])
+        except PlaywrightError:
+            continue
+    return out[:12]
 
 
 async def _buttons(page: Page) -> List[Tuple[str, object]]:
-    """Visible, enabled controls that act as buttons, with their accessible text."""
-    loc = page.locator('button, input[type="submit"], input[type="button"], [role="button"], a[role="button"]')
+    """Visible, enabled controls that act as buttons, with their accessible text (page + embedded ATS frames)."""
     out = []
-    count = min(await loc.count(), 80)
-    for i in range(count):
-        el = loc.nth(i)
+    for target in _content_frames(page):
         try:
-            if not await el.is_visible() or not await el.is_enabled():
-                continue
-            name = (await el.get_attribute("aria-label")) or (await el.inner_text(timeout=1000)) or (await el.get_attribute("value")) or ""
+            loc = target.locator('button, input[type="submit"], input[type="button"], [role="button"], a[role="button"]')
+            count = min(await loc.count(), 80)
         except PlaywrightError:
             continue
-        name = norm(name)
-        if name and len(name) <= 60:
-            out.append((name, el))
+        for i in range(count):
+            el = loc.nth(i)
+            try:
+                if not await el.is_visible() or not await el.is_enabled():
+                    continue
+                name = (await el.get_attribute("aria-label")) or (await el.inner_text(timeout=1000)) or (await el.get_attribute("value")) or ""
+            except PlaywrightError:
+                continue
+            name = norm(name)
+            if name and len(name) <= 60:
+                out.append((name, el))
     return out
 
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Megaphone, MessageCircle, Users, Briefcase, UserCircle, ArrowRight, Puzzle, Bot, UserRound } from 'lucide-react';
+import { Megaphone, MessageCircle, Users, Briefcase, UserCircle, ArrowRight, Puzzle, Bot, UserRound, Monitor } from 'lucide-react';
 import { automationService, AutomationStatus } from '../services/automationService';
 import { linkedinCopilotService as copilot, CopilotPost } from '../services/linkedinCopilotService';
 import { jobService, Job } from '../services/jobService';
@@ -63,17 +63,27 @@ const Home = () => {
     <div className="animate-fade-in">
       <div style={{ marginBottom: '1.5rem' }}>
         <h1 style={{ fontSize: '2rem', fontWeight: 700, marginBottom: '0.4rem' }}>Início</h1>
-        <p style={muted}>O que fazer hoje. Brasil em português (engenharia, saneamento, modelagem); exterior em inglês (dados, finanças, modelagem).</p>
+        <p style={muted}>Brasil em português (engenharia, saneamento, dados/IA e finanças); exterior em inglês (AI/LLM systems, dados, backend e finanças corporativas).</p>
       </div>
       {!s ? <p style={muted}>Carregando…</p> : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '1.2rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(260px, 100%), 1fr))', gap: '1.2rem' }}>
           {automation && <>
             <Card icon={<Bot size={18} />} title="Aprovar" value={String(automation.counts.proposed || 0)}
               detail={automation.state.halted_lanes.length ? `Parado: ${automation.state.halted_reason}` : 'Vagas, comentários, conexões e quem seguir, esperando você.'}
               to="/automacao" cta="Abrir" />
             <Card icon={<UserRound size={18} />} title="Precisa de você" value={String((automation.counts.needs_user || 0) + (automation.counts.review_docs || 0) + (automation.counts.awaiting_confirm || 0))}
-              detail="Perguntas sem resposta, CVs para ler e envios para confirmar."
+              detail="Perguntas sem resposta, CVs para ler, CAPTCHAs e envios para confirmar."
               to="/automacao?tab=voce" cta="Abrir" />
+            {automation.novnc_url && (
+              <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)' }}><Monitor size={18} /> Navegador (noVNC)</div>
+                <div style={{ fontSize: '1.4rem', fontWeight: 700 }}>{automation.worker_online ? 'Online' : 'Offline'}</div>
+                <div style={muted}>Acesso direto sem senha VNC na rede local ou Tailscale para resolver CAPTCHA/login.</div>
+                <a href={automation.novnc_url} target="_blank" rel="noreferrer" className="btn btn-secondary" style={{ alignSelf: 'flex-start', marginTop: 'auto' }}>
+                  Abrir navegador <ArrowRight size={15} />
+                </a>
+              </div>
+            )}
           </>}
           <Card icon={<Megaphone size={18} />} title="Posts para revisar" value={String(s.drafts)}
             detail={`${s.scheduled} aprovado(s) aguardando publicação. Meta: 3 por semana (2 EN, 1 PT).`}

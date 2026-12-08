@@ -104,3 +104,11 @@ def test_lookup_answers_finds_the_close_question(db):
     out = A.lookup_answers("Do you have experience with infrastructure financings?")
     assert out["saved"] and out["saved"][0]["answer"] == "Yes"
     assert A.lookup_answers("Favourite colour?")["saved"] == []
+
+
+def test_years_matched_before_remote_and_none_continues():
+    # "Years of ..." must evaluate years first (never match "remote" -> "Yes")
+    assert ans("Years of remote work experience", "text") == "18"
+    assert ans("Years of experience with RemoteOps", "text") is None
+    assert ans("Years of remote work experience with Python", "number") == "2"
+    assert ans("Work model preference: remote", "select", ["Yes", "No"]) == "Yes"

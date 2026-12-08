@@ -15,6 +15,23 @@ def test_adapter_by_host_and_learned_labels():
     assert a.name == "greenhouse" and a.single_page and a.learned_submit == ["send it"]
     assert ad.adapter_for("https://acme.wd5.myworkdayjobs.com/x").name == "workday"
     assert ad.adapter_for("https://careers.example.com/apply").name == "generic"
+    expected_new = {
+        "https://apply.workable.com/acme/j/1": "workable",
+        "https://acme.bamboohr.com/careers/1": "bamboohr",
+        "https://ats.rippling.com/acme/jobs/1": "rippling",
+        "https://acme.fa.us2.oraclecloud.com/hcmUI/CandidateExperience": "oracle",
+        "https://jobs.dayforcehcm.com/en-US/acme/CANDIDATEPORTAL": "dayforce",
+        "https://jobs.jobvite.com/acme/job/123": "jobvite",
+        "https://acme.applytojob.com/apply/123": "jazzhr",
+        "https://acme.breezy.hr/p/123": "breezy",
+        "https://acme.pinpointhq.com/postings/123": "pinpoint",
+        "https://jobs.gem.com/acme/123": "gem",
+        "https://app.dover.com/apply/acme/123": "dover",
+        "https://acme.gupy.io/jobs/123": "gupy",
+        "https://wellfound.com/jobs/123": "wellfound",
+    }
+    for url, expected_name in expected_new.items():
+        assert ad.adapter_for(url).name == expected_name
 
 
 def test_apply_is_navigation_never_the_final_submit():

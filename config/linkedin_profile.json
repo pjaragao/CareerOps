@@ -17,12 +17,12 @@
       "employment_type": "Self-employed",
       "workplace": "Remote",
       "en": {
-        "title": "Data & AI Engineer",
-        "description": "I design, build and operate data, modeling and AI products end to end as the sole engineer, using an AI-assisted workflow (Claude Code) with automated tests and CI as the quality gate.\n\n• Election-night projection model (Brazil 2026): Bayesian hierarchical model of municipal deviations on official electoral data (national → regional → state shrinkage), uncertainty calibrated by replaying the 2014, 2018 and 2022 runoffs in real vote-arrival order; 56 tests.\n\n• CentralOps — AI-native retail ERP and omnichannel platform: Next.js 16/TypeScript, async Python workers, PostgreSQL/Supabase. POS, inventory ledger, double-entry accounting with cost allocation, cash flow and P&L, payroll, Brazilian tax and e-invoicing. 133 SQL migrations, 2,000+ pgTAP tests, CI/CD with manually approved production migrations, 8 architecture decision records.\n• Customer-facing LLM agent behind an MCP server (16 tools): it can only act through database RPCs scoped by signed, short-lived context tokens and row-level security; a guardrail validator checks every number in a reply against that run's tool results; autopilot only for whitelisted intents above a confidence threshold, otherwise a human takes over.\n• Trading Copilot (B3): signal tracking, MetaTrader 5 execution with confirmation, broker-statement parsing to reconcile real costs and slippage, monthly capital-gains tax, strategy backtests with TimesFM forecasts.\n• Multi-tenant WhatsApp agent (Hermes Agent + Evolution API) for fantasy-football leagues: isolated persona, data and schedule per league; LLM fallback chain; 300+ unit and end-to-end tests.\n• Everything runs in production on my own Docker / Coolify / Traefik platform."
+        "title": "Applied AI & LLM Systems Engineer",
+        "description": "Design, train, evaluate and operate enterprise LLM and data systems end to end.\n\n• LLM Post-Training & Statistical Eval Pipeline (CentralOps / CetraOps AI Platform): ran controlled ablations across QLoRA, 16-bit LoRA (r=8/16/32), SFT, DPO, GKD, verifier-gated RFT (26B-A4B MoE + 31B teachers) and custom fp16 RLVR/GRPO on decontaminated frozen benchmarks (S2-Bench100, S2-Dev220, CetraBench over live read-only PostgreSQL transactions), raising strict accuracy from 49% -> 90% (4-bit) and 57% -> 94% (8-bit/FP16) with 100/100 schema validity (p = 7e-8), outperforming the 26B-A4B teacher (82/100).\n• Multi-LoRA Serving, Prefix Caching & Guardrails: served 5 operational domain LoRA adapters with fixed slot KV affinity (--no-kv-unified), Prefix KV Caching (~89s -> 1.3s warm latency), Compact DTO schemas (-79% tool tokens; halving multi-turn p50 latency 56.3s -> 29.0s), CI/CD-gated MTP speculative decoding (92.6% acceptance on JSON vs 52-59% on short tool calls), deterministic post-generation validators replacing brittle GBNF (0 policy violations across 149 held-out tool-calling cases), circuit breakers and C++/OpenCL kernel patches (llama.cpp layer-looping & GPU op fixes).\n• CentralOps — AI-native retail ERP & omnichannel platform: Next.js/TypeScript, async Python workers, PostgreSQL/Supabase (double-entry ledger, inventory, payroll, fiscal/NFC-e, 133 SQL migrations, 2,000+ pgTAP tests, CI/CD) where agents act solely via 16 MCP database RPCs under signed short-lived JWTs and per-call telemetry (ai.runs).\n• Election-night projection model (Brazil 2026): Bayesian hierarchical model on official TSE data calibrated by replaying 2014, 2018 and 2022 runoffs in real vote-arrival order (0.28 pp mean error from 5% counted; 84% interval coverage; 56 tests).\n• Trading Copilot (B3) & Multi-agent automation (CareerOps, WhatsApp orchestration with 300+ tests)."
       },
       "pt": {
-        "title": "Engenheiro de Dados e IA",
-        "description": "Projeto, desenvolvo e opero produtos de dados, modelagem e IA de ponta a ponta como único engenheiro, com desenvolvimento assistido por IA (Claude Code) e testes automatizados e CI como controle de qualidade.\n\n• CentralOps — ERP de varejo nativo em IA e plataforma omnichannel: Next.js 16/TypeScript, workers Python assíncronos, PostgreSQL/Supabase. PDV, estoque em livro-razão, contabilidade de partidas dobradas com rateio, fluxo de caixa e DRE, folha, fiscal e nota fiscal eletrônica. 133 migrations SQL, mais de 2.000 testes pgTAP, CI/CD com migrations de produção aprovadas manualmente, 8 registros de decisão de arquitetura.\n• Agente de atendimento atrás de um servidor MCP (16 ferramentas): só age por funções do banco, com token de contexto assinado e de curta duração e segurança por linha (RLS); um validador confere cada número da resposta com o resultado das ferramentas daquela execução; piloto automático só para intenções pré-aprovadas acima de um nível de confiança, senão um humano assume.\n• Copiloto de Trades (B3): acompanhamento de sinais, envio de ordens ao MetaTrader 5 com confirmação, leitura de notas de corretagem para conciliar custos reais e slippage, IR mensal, backtest de estratégias com previsão TimesFM.\n• Agente de WhatsApp multi-liga (Hermes Agent + Evolution API) para fantasy football: persona, dados e agenda isolados por liga; cadeia de modelos de reserva; mais de 300 testes unitários e de ponta a ponta. Inclui um modelo de projeção da apuração eleitoral (encolhimento hierárquico bayesiano sobre dados oficiais do TSE, validado em três 2º turnos anteriores).\n• Tudo hospedado em infraestrutura própria com Docker / Coolify / Traefik."
+        "title": "Engenheiro de Sistemas de IA, LLMs e Dados",
+        "description": "Projeto, treino, avalio e opero sistemas corporativos de LLMs e dados de ponta a ponta.\n\n• Pós-Treinamento de LLMs & Suítes de Avaliação (CentralOps / Plataforma IA): experimentos controlados com QLoRA, LoRA 16-bit (r=8/16/32), SFT, DPO, GKD, RFT com verificador (professores 26B-A4B MoE e 31B) e RLVR/GRPO sobre benchmarks congelados e descontaminados (S2-Bench100, S2-Dev220, CetraBench contra transações reais BEGIN READ ONLY no PostgreSQL), elevando acurácia estrita de 49% -> 90% (4-bit) e 57% -> 94% (8-bit/FP16) com 100/100 em schema (p = 7e-8), superando o professor 26B-A4B (82/100).\n• Serving Multi-LoRA, Prefix Caching & Guardrails: 5 adaptadores LoRA por domínio com afinidade fixa de slot KV (--no-kv-unified), Prefix KV Caching (~89s -> 1,3s), DTOs compactos (-79% tokens; latência p50 56,3s -> 29,0s), MTP especulativo validado em CI/CD (92,6% de aceitação em JSON vs 52-59% em tool calls curtos), validadores determinísticos pós-geração no lugar de GBNF estrito (0 violações em 149 casos CetraBench), circuit breakers e patches C++/OpenCL no llama.cpp.\n• CentralOps — ERP omnichannel nativo em IA: Next.js/TypeScript, workers Python, PostgreSQL/Supabase (partidas dobradas, estoque, folha, fiscal/NFC-e, 133 migrations, 2.000+ testes pgTAP, CI/CD) com agentes via 16 RPCs MCP sob JWT assinado e telemetria por chamada (ai.runs).\n• Modelo de projeção eleitoral (Eleições 2026): modelo bayesiano hierárquico calibrado nos 2º turnos de 2014, 2018 e 2022 (erro médio 0,28 pp a partir de 5% apurado; 56 testes) e automações multiagentes em produção (CareerOps, Copiloto de Trades, WhatsApp 300+ testes)."
       }
     },
     {
@@ -52,11 +52,11 @@
       "workplace": "On-site",
       "en": {
         "title": "Finance Director (CFO)",
-        "description": "• Led a 5-person finance team.\n• Introduced the firm's annual budget with monthly variance tracking, and defined the KPIs used to monitor operational goals.\n• Built BI management reporting on department performance, project performance and major expense lines, focused on cost reduction.\n• Redesigned cost accounting in the new ERP: cost centers and labor-cost allocation from employee timesheets.\n• Automated reporting and document workflows with n8n and LLM APIs (Gemini, Claude, ChatGPT), plus Power Apps / Power Automate integrated with the ERP and SharePoint, eliminating manual data entry."
+        "description": "• Led a 5-person finance team.\n• Introduced the firm's annual budget with monthly variance tracking, and defined the KPIs used to monitor operational goals.\n• Built BI management reporting on department performance, project performance and major expense lines, focused on cost reduction.\n• Led the company-wide Sienge ERP implementation and built a Teams Power Apps + SQL timesheet system merging approved hours with payroll for the first real labor cost per project.\n• Built an enterprise AI accounts-payable pipeline in production: consolidated 3 channels via Microsoft 365 API -> n8n + Docling with multimodal fallback -> LLM restricted to active ERP cost centers and accounts -> 100% human queue review -> Sienge ERP API posting + monthly feedback loop."
       },
       "pt": {
         "title": "Diretor Financeiro (CFO)",
-        "description": "• Liderança de uma equipe financeira de 5 pessoas.\n• Implantação do orçamento anual com acompanhamento mensal e definição dos KPIs de acompanhamento das metas operacionais.\n• Relatórios gerenciais em BI de desempenho por setor, por projeto e das grandes despesas, com foco em redução de custos.\n• Nova contabilidade de custos no ERP: centros de custo e apropriação de mão de obra a partir do registro de horas.\n• Automação de relatórios e documentos com n8n e APIs de IA (Gemini, Claude, ChatGPT), além de Power Apps / Power Automate integrados ao ERP e ao SharePoint, eliminando digitação manual."
+        "description": "• Liderança de uma equipe financeira de 5 pessoas.\n• Implantação do orçamento anual com acompanhamento mensal e definição dos KPIs de acompanhamento das metas operacionais.\n• Relatórios gerenciais em BI de desempenho por setor, por projeto e das grandes despesas, com foco em redução de custos.\n• Liderança da implantação do ERP Sienge na empresa inteira e app Power Apps + SQL no Teams para apontamento de horas e apropriação real de mão de obra por projeto.\n• Contas a pagar com IA em produção: entrada única via API do Microsoft 365 -> n8n + Docling com fallback multimodal -> LLM restrito aos centros de custo e contas ativos do ERP -> fila com 100% de revisão humana -> lançamento pela API do Sienge e retroalimentação mensal."
       }
     },
     {
@@ -294,6 +294,9 @@
     "Forecasting",
     "Financial Analysis",
     "Water & Wastewater",
+    "LLM Post-Training (LoRA / RFT / GRPO)",
+    "Evaluation Suites & Guardrails",
+    "Multi-LoRA & Speculative Decoding",
     "Model Context Protocol (MCP)",
     "Prompt Engineering",
     "Generative AI",
@@ -312,7 +315,6 @@
     "n8n",
     "Time-Series Forecasting",
     "Bayesian Statistics",
-    "Financial Analysis",
     "Discounted Cash Flow (DCF)",
     "Feasibility Studies",
     "Budgeting",
@@ -320,7 +322,6 @@
     "SQL",
     "Project Management",
     "Public Procurement",
-    "Water & Wastewater",
     "ERP Implementation",
     "BIM"
   ],

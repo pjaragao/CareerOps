@@ -165,8 +165,8 @@ const JobDetail: React.FC<JobDetailProps> = ({ job: initialJob, onClose, initial
 
   // portal: on top of the screen wherever the list is scrolled (inside the page it was placed relative to the page)
   return createPortal(
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(5, 5, 10, 0.78)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(10px)', padding: 20 }}>
-      <div onClick={e => e.stopPropagation()} className="panel job-window" style={{
+    <div onClick={onClose} className="mobile-modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(5, 5, 10, 0.78)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(10px)', padding: 20 }}>
+      <div onClick={e => e.stopPropagation()} className="panel job-window mobile-modal-sheet" style={{
         width: '100%', maxWidth: 1100, height: '90vh', display: 'flex', flexDirection: 'column', padding: 0, overflow: 'hidden',
         border: '1px solid rgba(108, 99, 255, 0.3)', boxShadow: '0 20px 50px rgba(0,0,0,0.5)', background: 'var(--bg-card)',
       }}>

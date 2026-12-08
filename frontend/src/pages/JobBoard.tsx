@@ -353,7 +353,7 @@ const JobBoard = () => {
       ) : viewMode === 'table' ? (
         <div className="panel" style={{ padding: 0, marginBottom: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
           <div ref={listRef} style={{ overflow: 'auto', maxHeight: 'calc(100vh - 330px)', minHeight: 240 }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 640 }}>
+            <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse', minWidth: 640 }}>
               <thead>
                 <tr style={{ position: 'sticky', top: 0, zIndex: 2, background: '#14141f', borderBottom: '1px solid var(--border)' }}>
                   <th className="jb-th">VAGA E EMPRESA</th>

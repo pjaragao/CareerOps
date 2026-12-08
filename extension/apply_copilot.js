@@ -156,21 +156,22 @@
         return sec && !label.toLowerCase().includes(sec.toLowerCase()) ? `${sec} › ${label}` : label;
     };
 
-    // Workday-style dropdowns: a button that opens a list of options (not a <select>)
+    // Workday-style dropdowns & React-Select comboboxes
     const DROPDOWN = 'button[aria-haspopup="listbox"], [role="combobox"][aria-haspopup="listbox"]:not(input)';
-    const OPTION = '[role="option"], [data-automation-id="promptOption"]';
+    const REACT_RADIO_GROUP = '[role="radiogroup"]:not([data-careerops-native]), [class*="yesno" i], [class*="YesNo"]';
+    const OPTION = '[role="option"], [data-automation-id="promptOption"], [class*="-option"]';
     // Workday shows what is already chosen in a search box as items built like options: never take them for a list
     const SELECTED = '[data-automation-id="selectedItemList"], [data-automation-id="selectedItem"]';
     // the options of THIS control: the list its aria-controls points to; else any open list except those seen before
     function optionsFor(el, before) {
-        const ctrl = el.getAttribute('aria-controls');
+        const ctrl = el.getAttribute('aria-controls') || el.getAttribute('aria-owns');
         const root = ctrl && document.getElementById(ctrl);
-        const pool = root ? root.querySelectorAll(OPTION) : document.querySelectorAll(`[role="listbox"] [role="option"], [data-automation-id="promptOption"]`);
+        const pool = root ? root.querySelectorAll(OPTION) : document.querySelectorAll(`[role="listbox"] [role="option"], [data-automation-id="promptOption"], [class*="-menu"] [class*="-option"]`);
         return [...pool].filter((o) => visible(o) && !o.closest(SELECTED) && !o.closest('#careerops-apply-copilot') && !(before && before.has(o)));
     }
-    // search-and-pick inputs ("How did you hear about us?", phone country code): typing shows options to click
+    // search-and-pick inputs ("How did you hear about us?", phone country code, React-Select): typing shows options to click
     const isSearchPick = (el) => el.tagName === 'INPUT' && (el.getAttribute('role') === 'combobox' || /searchbox/i.test(el.getAttribute('data-automation-id') || '')
-        || el.getAttribute('data-uxi-widget-type') === 'selectinput' || !!el.closest('[data-automation-id="multiselectInputContainer"]'));
+        || el.getAttribute('data-uxi-widget-type') === 'selectinput' || !!el.closest('[data-automation-id="multiselectInputContainer"], [class*="select__control"], [class*="-control"]'));
     const pickedIn = (el) => {   // what a search-and-pick box already has chosen
         const box = el.closest('[data-automation-id="multiSelectContainer"]') || el.parentElement;
         return [...box.querySelectorAll('[data-automation-id="selectedItem"]')].map((i) => clean(i.innerText)).filter(Boolean).join(', ') || null;
@@ -189,6 +190,21 @@
             const text = clean(el.innerText || el.getAttribute('aria-label') || '');
             const label = labelOf(el).replace(text, '').trim() || labelOf(el);
             fields.push({ key, type: 'select', label: withSection(el, label).slice(0, 300), options: [], current: text && !PLACEHOLDER.test(text) && !/^select one$/i.test(text) ? text : null, els: [el], dropdown: true });
+        });
+        // Ashby / Greenhouse / Lever segmented button radio groups (Yes/No buttons instead of <input type="radio">)
+        document.querySelectorAll(REACT_RADIO_GROUP).forEach((grp, i) => {
+            if (grp.closest('#careerops-apply-copilot') || !visible(grp) || !inForm(grp)) return;
+            if (grp.querySelector('input[type="radio"]')) return;
+            const btns = [...grp.querySelectorAll('button, [role="radio"]')].filter((b) => visible(b) && !b.disabled);
+            if (btns.length < 2 || btns.length > 8) return;
+            const opts = btns.map((b) => clean(b.innerText || b.getAttribute('aria-label') || '')).filter(Boolean);
+            if (opts.length !== btns.length) return;
+            const key = grp.id || `rbtn:${i}:${opts.join('_').slice(0, 40)}`;
+            if (seen.has(key)) return;
+            seen.add(key);
+            const on = btns.find((b) => b.getAttribute('aria-checked') === 'true' || b.getAttribute('aria-pressed') === 'true' || b.getAttribute('data-checked') === 'true');
+            const label = labelOf(grp);
+            fields.push({ key, type: 'radio', label: withSection(grp, label).slice(0, 300), options: opts, current: on ? clean(on.innerText || on.getAttribute('aria-label') || '') : null, els: btns, buttonGroup: true });
         });
         document.querySelectorAll('form input, form textarea, form select, [role="form"] input, main input, main textarea, main select').forEach((el, i) => {
             if (el.closest('#careerops-apply-copilot') || el.disabled || el.readOnly || !visible(el) || el.closest(DROPDOWN)) return;
@@ -343,7 +359,7 @@
         } else if (f.type === 'radio') {
             const idx = f.options.findIndex((o) => o.toLowerCase() === value.toLowerCase());
             if (idx < 0) return false;
-            f.els[idx].click();
+            if (f.buttonGroup) { press(f.els[idx]); } else { f.els[idx].click(); }
         } else if (f.type === 'checkbox') {
             if ((value === 'true') !== f.els[0].checked) f.els[0].click();
         } else {
@@ -516,6 +532,15 @@
         removePanel();
         backend('POST', `/automation/actions/${managedAction}/escalate`, { code, text, source: 'extension' });
     }
+    if (!inFrame) {
+        window.addEventListener('message', (e) => {
+            if (e.data && e.data.type === 'careerops-frame-form') {
+                document.documentElement.setAttribute('data-careerops-form', JSON.stringify({
+                    sig: e.data.sig, filled: e.data.filled, pending: e.data.pending || [],
+                }));
+            }
+        });
+    }
     function managedFilled(filled, pending) {
         if (!managedAction || managedReported || !jobId) return;
         // only a step with fields that were all filled is "ready": no fields found (a form still loading, or in a frame
@@ -523,7 +548,11 @@
         if (!pending.length && filled > 0) {
             // nothing left on this step: the worker presses Next / Submit itself, with no AI (ats_adapters.py). The
             // attribute says which step was filled; a new step gets a new one when it is filled in turn.
-            document.documentElement.setAttribute('data-careerops-form', JSON.stringify({ sig: `${lastSignature}#${Date.now()}`, filled, pending: [] }));
+            const sig = `${lastSignature}#${Date.now()}`;
+            document.documentElement.setAttribute('data-careerops-form', JSON.stringify({ sig, filled, pending: [] }));
+            if (inFrame) {
+                try { window.top.postMessage({ type: 'careerops-frame-form', sig, filled, pending: [] }, '*'); } catch (e) { /* cross-origin */ }
+            }
             backend('POST', `/automation/actions/${managedAction}/events`, { source: 'extension', event: 'external_step_filled', data: { filled } });
             return;
         }

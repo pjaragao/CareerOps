@@ -36,6 +36,8 @@ WHEN "reply":
 
 {{ writing_style("comment") }}
 
+{{ line_of_thought(post_text ~ " " ~ reply_text) }}
+
 KNOWLEDGE BASE:
 {% include 'common/user_context.md' %}
 

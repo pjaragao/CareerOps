@@ -26,8 +26,6 @@ services:
         required: false
     volumes:
       - careerops_output:/app/output
-    depends_on:
-      - gotenberg
     networks:
       supabase_network:
         aliases:
@@ -75,8 +73,9 @@ services:
       paulojr.origin: "github"
 
   # ── Autopilot worker: the server browser (Chromium + extension) ──────
-  # Does nothing until you turn it on in the app (Automação). The address of the browser tools and noVNC is the host's
-  # loopback only: noVNC reaches you through nginx_secure, with a password. See automation/README.md.
+  # Does nothing until you turn it on in the app (Automação). noVNC and MCP ports are bound to host loopback only
+  # (accessible locally or over Tailscale without a VNC password by default: VNC_NOPW=true; set VNC_NOPW=false and
+  # VNC_PASSWORD to require a VNC password). See automation/README.md.
   automation:
     build:
       context: ./automation
@@ -95,6 +94,7 @@ services:
     environment:
       CAREEROPS_API_BASE: "http://${CAREEROPS_BACKEND_ALIAS:-careerops-backend}:8000/api"
       CAREEROPS_WORKER_TOKEN: "${CAREEROPS_WORKER_TOKEN:-}"
+      VNC_NOPW: "${VNC_NOPW:-true}"
       VNC_PASSWORD: "${VNC_PASSWORD:-}"
       BROWSER_MODE: "${BROWSER_MODE:-xvfb}"
     ports:
@@ -121,7 +121,7 @@ services:
       coolify.type: "application"
       coolify.name: "slqfhcgt1uvhpqned6me9map"
 
-  # ── Gotenberg (HTML → PDF) ─────────────────────────────────
+  # ── Gotenberg (Optional: JS job-link scraping in job_link_service.py; PDFs render in-process via WeasyPrint) ──
   gotenberg:
     image: gotenberg/gotenberg:8
     restart: unless-stopped

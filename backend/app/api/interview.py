@@ -49,3 +49,26 @@ class SimulationRequest(BaseModel):
 @router.post("/simulate")
 async def simulate_interview(req: SimulationRequest):
     return await InterviewService.simulate_interaction(req.job_id, req.answer, req.history)
+
+
+class QuestionsRequest(BaseModel):
+    job_id: Optional[int] = None
+    job_title: str = ""
+    job_description: str = ""
+    count: int = 8
+
+
+@router.post("/questions")
+async def generate_interview_questions(req: QuestionsRequest):
+    return {"questions": await InterviewService.generate_questions(req.job_id, req.job_title, req.job_description, req.count)}
+
+
+class EvaluateAnswerRequest(BaseModel):
+    question: str
+    answer: str
+    job_title: str = ""
+
+
+@router.post("/evaluate-answer")
+async def evaluate_interview_answer(req: EvaluateAnswerRequest):
+    return await InterviewService.evaluate_answer(req.question, req.answer, req.job_title)

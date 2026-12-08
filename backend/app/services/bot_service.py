@@ -257,7 +257,7 @@ class BotService:
         return bool(BotService.notify("halt", (
             f"⏹ *Automação parada* ({lanes})\nMotivo: {state.get('halted_reason') or '—'}\n\n"
             "Nada mais roda no LinkedIn até você religar. Se foi um aviso do LinkedIn, abra o navegador do servidor antes: "
-            f"{settings.CAREEROPS_NOVNC_URL}\nPara religar, me diga “religar automação”."),
+            f"{settings.novnc_url()}\nPara religar, me diga “religar automação”."),
             {"halted_at": str(state["halted_at"])}, urgent=True, key=f"halt:{state['halted_at'].isoformat()}"))
 
     # ── Texts for the bot's answers ──────────────────────────────────────

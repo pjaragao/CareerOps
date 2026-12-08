@@ -225,7 +225,8 @@ class JobService:
         if not job: return
         
         profile = ProfileService.get_profile()
-        p = ProfileService._get_flattened_profile(profile, "pt")
+        lang_code = "pt" if "pt" in str(job.get("language") or "").lower() else "en"
+        p = ProfileService._get_flattened_profile(profile, lang_code)
         profile_summary = f"Summary: {p.get('about','')}\nExperience: {json.dumps(p.get('experience',[]))}\nSkills: {', '.join(p.get('skills',[]))}"
 
         archetype = JobService.detect_archetype(job['job_title'], job['description'])

@@ -37,7 +37,7 @@ PRESETS = {
 
 LENGTHS = {  # characters, per kind
     "post": {"short": (500, 800), "medium": (900, 1400), "long": (1500, 2200)},
-    "comment": {"short": (120, 280), "medium": (280, 450), "long": (450, 650)},
+    "comment": {"short": (140, 320), "medium": (240, 480), "long": (420, 700)},
     "invite": {"short": (120, 200), "medium": (200, 280), "long": (250, 300)},
     "easy_apply": {"short": (150, 350), "medium": (350, 650), "long": (650, 1000)},
     "application": {"short": (1200, 1800), "medium": (1800, 2600), "long": (2600, 3500)},
@@ -46,7 +46,7 @@ LENGTHS = {  # characters, per kind
 
 DEFAULT_STYLE = {
     "post": {"preset": "tecnico", "length": "medium", "emojis": "none", "hashtags": 3, "custom": ""},
-    "comment": {"preset": "conversacional", "length": "short", "emojis": "none", "hashtags": 0, "custom": ""},
+    "comment": {"preset": "conversacional", "length": "medium", "emojis": "none", "hashtags": 0, "custom": ""},
     "invite": {"preset": "direto", "length": "short", "emojis": "none", "hashtags": 0, "custom": ""},
     "easy_apply": {"preset": "direto", "length": "short", "emojis": "none", "hashtags": 0, "custom": ""},
     "application": {"preset": "executivo", "length": "medium", "emojis": "none", "hashtags": 0, "custom": ""},
@@ -137,30 +137,45 @@ class AISettingsService:
 
     @staticmethod
     def render(kind: str) -> str:
-        entry = AISettingsService.get_style().get(kind) or DEFAULT_STYLE["comment"]
+        style_key = "application" if kind == "resume" else kind
+        entry = AISettingsService.get_style().get(style_key) or DEFAULT_STYLE["comment"]
         preset = PRESETS.get(entry.get("preset")) or PRESETS["direto"]
         tone = entry.get("tone") or preset["tone"]
         formality = entry.get("formality") or preset["formality"]
-        lo, hi = LENGTHS.get(kind, LENGTHS["comment"]).get(entry.get("length") or "medium", (300, 600))
+        lo, hi = LENGTHS.get(style_key, LENGTHS["comment"]).get(entry.get("length") or "medium", (300, 600))
         emojis = {"none": "no emojis", "minimal": "at most one emoji, only if natural", "some": "a few emojis where natural"}.get(entry.get("emojis"), "no emojis")
         lines = [
             "WRITING STYLE (the candidate's settings — follow them):",
             f"- Tone: {tone}. Formality: {formality}.",
-            f"- Length: about {lo}–{hi} characters.",
-            f"- Emojis: {emojis}.",
         ]
+        if kind == "resume":
+            lines.append("- Voice & grammar: impersonal action-verb resume bullets (NEVER first-person pronouns like 'I', 'my', 'opero', 'desenvolvo').")
+        elif kind == "comment":
+            lines.append(f"- Length: flexible {lo}–{hi} characters, adapting naturally to the post's depth and chosen archetype.")
+        else:
+            lines.append(f"- Length: about {lo}–{hi} characters.")
+        lines.append(f"- Emojis: {emojis}.")
         if kind == "post":
             n = int(entry.get("hashtags") or 0)
             lines.append(f"- Hashtags: {n} on the last line." if n else "- Hashtags: none.")
         if entry.get("custom"):
             lines.append(f"- Extra instructions from the candidate: {entry['custom']}")
-        lines += [
-            ("- Sound like a real, specific person: varied sentence length, plain words; precise about the subject, not about yourself."
-             if kind == "comment" else
-             "- Sound like a real, specific person: first person, one concrete detail from real experience, varied sentence length."),
-            "- Never use these clichés: " + "; ".join(AI_CLICHES) + ".",
-            "- Don't open with praise or a summary of what the other person said; start with your own point.",
-        ]
+        if kind == "comment":
+            lines += [
+                "- Sound like a sharp, grounded peer: varied sentence length, plain words, zero filler.",
+                "- Never use these clichés: " + "; ".join(AI_CLICHES) + ".",
+                "- Match the post's register; never open with hollow flattery clichés ('Great post', 'Love this', 'Excelente post').",
+            ]
+        elif kind == "resume":
+            lines += [
+                "- Never use these clichés: " + "; ".join(AI_CLICHES) + ".",
+            ]
+        else:
+            lines += [
+                "- Sound like a real, specific person: first person, one concrete detail from real experience, varied sentence length.",
+                "- Never use these clichés: " + "; ".join(AI_CLICHES) + ".",
+                "- Don't open with praise or a summary of what the other person said; start with your own point.",
+            ]
         return "\n".join(lines)
 
     # ── models ──

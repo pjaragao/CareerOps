@@ -1,5 +1,6 @@
 :root {
   --bg-deep: #0a0a0f;
+  --bg-card: #13131f;
   --bg-panel: rgba(20, 20, 30, 0.7);
   --accent: #6c63ff;
   --accent-light: #8b85ff;
@@ -116,18 +117,31 @@ body {
 .sidebar-toggle {
   background: none; border: none; cursor: pointer; width: 100%; font-size: 0.9rem; font-family: inherit;
 }
-.sidebar-close, .mobile-topbar, .sidebar-backdrop { display: none; }
+.sidebar-close, .mobile-topbar, .sidebar-backdrop, .mobile-bottom-nav { display: none; }
+
+.tab-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+/* Touch devices always show row action buttons */
+@media (hover: none) {
+  .jb-row .jb-acts, .gr-row .gr-acts { opacity: 1 !important; }
+}
 
 /* Tablet: tighter gutters */
 @media (max-width: 1024px) {
   .main-content { padding: 1.5rem; }
 }
 
-/* Phone: the sidebar becomes a drawer; inline grids stack; secondary table columns hide */
+/* Phone: the sidebar becomes a drawer + bottom bar; tabs swipe horizontally; modals become full-screen sheets */
 @media (max-width: 768px) {
   .sidebar, .sidebar.collapsed {
     position: fixed; left: 0; top: 0; z-index: 900; width: 260px; min-width: 260px; padding: 1.5rem 1rem;
     transform: translateX(-100%); transition: transform 0.2s ease; background: rgba(15, 15, 25, 0.98);
+    height: 100dvh;
   }
   .sidebar.open { transform: none; }
   .sidebar.collapsed .logo-text, .sidebar.collapsed .nav-label { display: inline; }
@@ -139,15 +153,82 @@ body {
   .mobile-topbar {
     display: flex; align-items: center; gap: 10px; padding: 0.7rem 1rem; position: sticky; top: 0; z-index: 800;
     background: rgba(10, 10, 15, 0.95); border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
   }
-  .mobile-topbar button { background: none; border: none; color: #fff; cursor: pointer; display: inline-flex; }
-  .main-content { padding: 1rem; }
-  .panel { padding: 1rem; border-radius: 14px; }
+  .mobile-topbar button { background: none; border: none; color: #fff; cursor: pointer; display: inline-flex; padding: 4px; }
+  .mobile-bottom-nav {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 850;
+    background: rgba(12, 12, 20, 0.96);
+    border-top: 1px solid var(--border);
+    backdrop-filter: blur(14px);
+    padding: 4px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    justify-content: space-around;
+    align-items: stretch;
+  }
+  .mobile-bottom-nav a {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 6px 2px;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.66rem;
+    font-weight: 600;
+    border-radius: 8px;
+  }
+  .mobile-bottom-nav a.active {
+    color: #fff;
+    background: rgba(108, 99, 255, 0.16);
+  }
+  .main-content { padding: 0.9rem 0.85rem calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .panel { padding: 0.95rem; border-radius: 14px; overflow-wrap: anywhere; }
+  .tab-bar {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+    margin-bottom: 1rem;
+    scrollbar-width: none;
+  }
+  .tab-bar::-webkit-scrollbar { display: none; }
+  .tab-bar .btn { flex: 0 0 auto; white-space: nowrap; }
+  .mobile-modal-overlay { padding: 0 !important; align-items: stretch !important; }
+  .mobile-modal-sheet {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+  }
+  .profile-side-tabs {
+    display: flex !important;
+    overflow-x: auto;
+    gap: 6px;
+    padding: 0.5rem !important;
+  }
+  .profile-side-tabs .nav-link {
+    width: auto !important;
+    white-space: nowrap;
+    flex: 0 0 auto;
+    padding: 0.55rem 0.8rem !important;
+  }
   /* pages lay out with inline grid styles: on a phone every such grid becomes a single column */
   .main-content [style*="grid-template-columns"] { grid-template-columns: 1fr !important; }
   .main-content table[style] { font-size: 0.82rem !important; }
+  .responsive-table { min-width: 0 !important; }
   .hide-sm { display: none; }
   .main-content td:last-child > div { flex-wrap: wrap; }
+  input, select, textarea { font-size: 16px; }
+  .btn { min-height: 38px; padding: 0.55rem 0.9rem; font-size: 0.84rem; }
   h1 { font-size: 1.4rem !important; }
 }
 

@@ -311,6 +311,44 @@ def _local_careerops_tools() -> List[Dict[str, Any]]:
                 "required": ["op", "domain"],
             },
         ),
+        _to_openai_tool(
+            "careerops_lookup_answer",
+            "Look up a candidate's saved answer or deterministic profile fact for an application question.",
+            {
+                "type": "object",
+                "properties": {
+                    "question": {"type": "string"},
+                    "field_type": {"type": "string"},
+                    "options": {"type": "array", "items": {"type": "string"}},
+                },
+                "required": ["question"],
+            },
+        ),
+        _to_openai_tool(
+            "careerops_write_answer",
+            "Draft a tailored open-ended motivation answer for an application question.",
+            {
+                "type": "object",
+                "properties": {
+                    "question": {"type": "string"},
+                    "field_type": {"type": "string"},
+                },
+                "required": ["question"],
+            },
+        ),
+        _to_openai_tool(
+            "careerops_ask_candidate",
+            "Ask the candidate a required question via WhatsApp/UI and wait for their reply.",
+            {
+                "type": "object",
+                "properties": {
+                    "question": {"type": "string"},
+                    "field_type": {"type": "string"},
+                    "options": {"type": "array", "items": {"type": "string"}},
+                },
+                "required": ["question"],
+            },
+        ),
     ]
 
 
@@ -346,6 +384,8 @@ def run_hydrogen_agent(
         ]
         if lane == "ats":
             openai_tools.extend(_local_careerops_tools())
+        elif action.get("kind") == "apply":
+            openai_tools.extend([t for t in _local_careerops_tools() if t["function"]["name"] in ("careerops_lookup_answer", "careerops_write_answer", "careerops_ask_candidate")])
 
         messages: List[Dict[str, Any]] = [
             {
@@ -481,12 +521,40 @@ def run_hydrogen_agent(
                         notes=str(targs.get("notes") or ""),
                         env=cfg,
                     ), ensure_ascii=False)
+                elif tname == "careerops_lookup_answer":
+                    helper_calls_log.append({"tool": "mcp__careerops__lookup_answer", "input": targs})
+                    out = json.dumps(ats_helpers.lookup_candidate_answer(
+                        action=action, question=str(targs.get("question") or ""),
+                        field_type=str(targs.get("field_type") or "text"),
+                        options=targs.get("options") or [], env=cfg,
+                    ), ensure_ascii=False)
+                elif tname == "careerops_write_answer":
+                    helper_calls_log.append({"tool": "mcp__careerops__write_answer", "input": targs})
+                    out = json.dumps(ats_helpers.write_candidate_answer(
+                        action=action, question=str(targs.get("question") or ""),
+                        field_type=str(targs.get("field_type") or "textarea"), env=cfg,
+                    ), ensure_ascii=False)
+                elif tname == "careerops_ask_candidate":
+                    helper_calls_log.append({"tool": "mcp__careerops__ask_candidate", "input": targs})
+                    out = json.dumps(ats_helpers.ask_candidate_live(
+                        action_id=int(action["id"]), question=str(targs.get("question") or ""),
+                        field_type=str(targs.get("field_type") or "text"),
+                        options=targs.get("options") or [], env=cfg,
+                    ), ensure_ascii=False)
                 elif tname in allowed_playwright_tools:
                     if tname == "browser_navigate":
                         nav_host = urllib.parse.urlparse(str(targs.get("url") or "")).hostname
                         if not ats_helpers.is_host_allowed(nav_host, lane, seeded_hosts):
                             violations.append(f"navigation to {targs.get('url')}")
                             out = f"Blocked: host {nav_host} is not allowed for lane {lane}"
+                            messages.append({"role": "tool", "tool_call_id": call.get("id") or "call", "content": out})
+                            continue
+                    if tname == "browser_file_upload":
+                        allowed_files = set(((action.get("dossier") or {}).get("files") or {}).values())
+                        bad_paths = [p for p in (targs.get("paths") or []) if p not in allowed_files]
+                        if bad_paths:
+                            violations.append(f"unauthorized file upload: {bad_paths[0]}")
+                            out = f"Blocked: file path not in dossier.files: {bad_paths[0]}"
                             messages.append({"role": "tool", "tool_call_id": call.get("id") or "call", "content": out})
                             continue
                     tool_calls_log.append({"tool": f"mcp__playwright__{tname}", "input": targs})
@@ -519,4 +587,5 @@ def run_hydrogen_agent(
         "status": final_answer["status"],
         "summary": str(final_answer.get("summary") or "")[:2500],
         "questions": final_answer.get("questions") or [],
+        **({"confirmation_proof": {"url": action.get("target_url"), "snippet": str(final_answer.get("summary") or "")[:600]}} if final_answer["status"] == "done" and lane == "ats" else {}),
     }, transcript

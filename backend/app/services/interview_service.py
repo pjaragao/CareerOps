@@ -56,19 +56,22 @@ class InterviewService:
         job = JobService.get_job_by_id(job_id)
         if not job: return []
         
+        from app.api.actions import get_job_lang
+        lang_name = get_job_lang(job)
         profile = ProfileService.get_profile()
         
-        # Flatten profile for simplicity in prompt
-        p = ProfileService._get_flattened_profile(profile, "pt") # Default to pt or check job lang
-        profile_summary = f"Summary: {p.get('about','')}\nSkills: {', '.join(p.get('skills',[]))}"
+        # Flatten profile in the job's language
+        p = ProfileService._get_flattened_profile(profile, "pt" if lang_name == "Portuguese" else "en")
+        profile_summary = f"Summary: {p.get('about','')}\nExperience: {json.dumps(p.get('experience',[]))}\nSkills: {', '.join(p.get('skills',[]))}"
 
         try:
             result = await SkillService.run_skill(
                 "interview/stories.md",
                 {
                     "count": 5,
+                    "lang_name": lang_name,
                     "job_title": job.get('job_title', 'Unknown'),
-                    "job_description": job.get('description', ''),
+                    "job_description": (job.get('description') or '')[:6000],
                     "profile_summary": profile_summary
                 }
             )
@@ -120,21 +123,63 @@ class InterviewService:
             conn.close()
 
     @staticmethod
+    async def generate_questions(job_id: Optional[int] = None, job_title: str = "", job_description: str = "", count: int = 8) -> List[dict]:
+        """Generate enterprise-scale interview questions calibrated to a job or target domain."""
+        from app.api.actions import get_job_lang
+        from app.services.job_service import JobService
+        from app.services.profile_service import ProfileService
+        job = JobService.get_job_by_id(job_id) if job_id else None
+        lang_name = get_job_lang(job) if job else "English"
+        title = (job.get("job_title") if job else "") or job_title or "Senior AI Systems & Platform Engineer"
+        desc = (job.get("description") if job else "") or job_description or title
+        profile = ProfileService.get_profile()
+        p = ProfileService._get_flattened_profile(profile, "pt" if lang_name == "Portuguese" else "en")
+        profile_summary = f"Summary: {p.get('about','')}\nExperience: {json.dumps(p.get('experience',[]))}\nSkills: {', '.join(p.get('skills',[]))}"
+        result = await SkillService.run_skill(
+            "interview/questions.md",
+            {
+                "count": max(3, min(int(count or 8), 15)),
+                "lang_name": lang_name,
+                "job_title": title,
+                "job_description": desc[:6000],
+                "profile_summary": profile_summary,
+            },
+        )
+        return result.get("questions", []) if isinstance(result, dict) else []
+
+    @staticmethod
+    async def evaluate_answer(question: str, answer: str, job_title: str = "") -> Dict[str, Any]:
+        """Score a practice answer against senior enterprise engineering & leadership criteria."""
+        result = await SkillService.run_skill(
+            "interview/evaluate_answer.md",
+            {
+                "question": question,
+                "answer": answer,
+                "job_title": job_title,
+            },
+        )
+        return result if isinstance(result, dict) else {}
+
+    @staticmethod
     async def simulate_interaction(job_id: int, answer: str, history: List[dict]) -> Dict[str, Any]:
         """Interactive interview simulation."""
+        from app.api.actions import get_job_lang
         from app.services.job_service import JobService
         from app.services.profile_service import ProfileService
         
         job = JobService.get_job_by_id(job_id)
+        lang_name = get_job_lang(job) if job else "English"
         profile = ProfileService.get_profile()
-        p = ProfileService._get_flattened_profile(profile, "pt")
-        profile_summary = f"Summary: {p.get('about','')}\nSkills: {', '.join(p.get('skills',[]))}"
+        p = ProfileService._get_flattened_profile(profile, "pt" if lang_name == "Portuguese" else "en")
+        profile_summary = f"Summary: {p.get('about','')}\nExperience: {json.dumps(p.get('experience',[]))}\nSkills: {', '.join(p.get('skills',[]))}"
         
         return await SkillService.run_skill(
             "interview/simulate.md",
             {
+                "lang_name": lang_name,
                 "job_title": job['job_title'],
                 "company": job['company'],
+                "job_description": (job.get('description') or '')[:4000],
                 "profile_summary": profile_summary,
                 "history": history,
                 "answer": answer

@@ -53,8 +53,8 @@ const NewJobModal = ({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
   const filled = !!(job.job_title || job.description);
 
   return createPortal(
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(5,5,10,.75)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, backdropFilter: 'blur(8px)' }}>
-      <div className="panel" onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 760, maxHeight: '92vh', marginBottom: 0, padding: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <div onClick={onClose} className="mobile-modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(5,5,10,.75)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, backdropFilter: 'blur(8px)' }}>
+      <div className="panel mobile-modal-sheet" onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 760, maxHeight: '92vh', marginBottom: 0, padding: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div style={{ padding: '1.1rem 1.4rem', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 10 }}>
           <h2 style={{ fontSize: '1.15rem', margin: 0, marginRight: 'auto' }}>Nova vaga</h2>
           <button onClick={onClose} className="btn btn-secondary" style={{ padding: 6, borderRadius: '50%' }} title="Fechar"><X size={16} /></button>
@@ -64,8 +64,8 @@ const NewJobModal = ({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
           {/* Link first: it fills everything else */}
           <div style={{ background: 'rgba(108,99,255,.06)', border: '1px solid rgba(108,99,255,.25)', borderRadius: 12, padding: '0.85rem' }}>
             <label style={label}>LINK DA VAGA
-              <div style={{ display: 'flex', gap: 8 }}>
-                <div style={{ position: 'relative', flex: 1 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <div style={{ position: 'relative', flex: '1 1 220px', minWidth: 0 }}>
                   <Link2 size={15} style={{ position: 'absolute', left: 11, top: 11, color: 'var(--text-muted)' }} />
                   <input autoFocus value={job.url} onChange={e => setJob({ ...job, url: e.target.value })} onPaste={onUrlPaste}
                     onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); fill(job.url); } }}

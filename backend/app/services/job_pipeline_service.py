@@ -119,8 +119,8 @@ class JobPipelineService:
                 elif (await generate_resume(job_id, ActionOptions())).get("content"):
                     made.append("resume")
             if not job.get("cover_letter"):
-                # one letter per company and language: a second job at the same company reuses it
-                key = text_key("cover", job.get("company") or "", lang) if job.get("company") else ""
+                # one letter per company, role title, and language
+                key = text_key("cover", job.get("company") or "", job.get("job_title") or "", lang) if job.get("company") else ""
                 cached = TextCache.get(key) if key and jobs_cfg.get("cover_cache", True) else None
                 if cached:
                     JobService.update_job_ai_content(job_id, "cover", cached)

@@ -49,11 +49,11 @@ jobs:
   # cv_review_rounds times, and only calls you if they still fail) or "you" (the first 20 on the main account wait for you)
   cv_review: agent
   cv_review_rounds: 2
-  resume_max_chars: 4800                     # the first version already fits two pages (the approved ones: 4,300–5,500)
+  resume_max_chars: 5600                     # calibrated to fit cleanly within 2 pages under 9.5pt typography
   # token plan, phase 3 (2026-11-16)
   docs_on_demand: true                       # CV and cover letter only for jobs you approved, not for every import
-  cv_archetypes: true                        # one approved CV per job family (AI, data, finance, infrastructure) and language, reused
-  cover_cache: true                          # one cover letter per company and language, reused
+  cv_archetypes: false                       # disabled: every job gets a tailored CV matched to its JD instead of reusing a frozen template
+  cover_cache: true                          # one cover letter per company, role title, and language, reused
   # the approval list (2026-11-22): a job the search proposed waits proposal_days; with a score below proposal_keep_score
   # and no answer it leaves the list for Descartadas (recoverable). How many enter per day: the job_propose limit in the app
   proposal_days: 10

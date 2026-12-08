@@ -59,6 +59,7 @@ const MainLayout = () => {
     try { localStorage.setItem('sidebarCollapsed', c ? '0' : '1'); } catch { /* storage blocked: only this visit */ }
     return !c;
   });
+  const currentLabel = pageName(pathname);
   return (
     <div className="app-container">
       <Sidebar collapsed={collapsed} onToggle={toggle} mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
@@ -66,11 +67,21 @@ const MainLayout = () => {
         <div className="mobile-topbar">
           <button onClick={() => setMobileOpen(true)} aria-label="Abrir menu"><Menu size={22} /></button>
           <Rocket size={18} className="logo-icon" />
-          <span className="logo-text" style={{ fontSize: '1rem' }}>CareerOps</span>
+          <span className="logo-text" style={{ fontSize: '1rem' }}>
+            {currentLabel || 'CareerOps'}
+          </span>
         </div>
-        <main className="main-content" style={{ flex: 1, minWidth: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+        <main className="main-content" style={{ flex: 1, minWidth: 0, overflowX: 'hidden', display: 'flex', flexDirection: 'column' }}>
           <Outlet />
         </main>
+        <nav className="mobile-bottom-nav" aria-label="Navegação rápida">
+          {[NAV[0], NAV[4], NAV[2], NAV[3], NAV[1]].map((item) => (
+            <NavLink key={item.path} to={item.path} end={item.path === '/'} className={({ isActive }) => (isActive ? 'active' : '')}>
+              {item.icon}
+              <span>{item.label.replace('Meu ', '').replace('LinkedIn ', '')}</span>
+            </NavLink>
+          ))}
+        </nav>
       </div>
     </div>
   );

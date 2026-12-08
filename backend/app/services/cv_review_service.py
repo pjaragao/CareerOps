@@ -309,19 +309,29 @@ def only_too_long(verdict: dict) -> bool:
 
 
 def trim_once(markdown: str) -> Optional[str]:
-    """One bullet less: the last bullet of the section with the most bullets (the lower one on a tie, older roles are
-    lower). Headings, dates and each section's first bullet always stay. None when there is nothing left to cut."""
+    """One bullet less: trims the oldest role in Experience that has > 1 bullet first so recent AI/lead impact stays
+    intact, otherwise cuts from the section with the most bullets (lower on ties). Keeps headings, dates, and each
+    section's first bullet. Returns None when nothing left to cut."""
     lines = markdown.split("\n")
-    sections, current = {}, -1
+    sections, exp_roles = {}, set()
+    current, in_exp = -1, False
     for i, line in enumerate(lines):
         if HEADING.match(line):
             current = i
+            if line.lstrip().startswith("## "):
+                in_exp = bool(re.search(r"(experience|experi[eê]ncia|work history|hist[oó]rico)", line, re.I))
+            elif in_exp:
+                exp_roles.add(i)
         elif BULLET.match(line):
             sections.setdefault(current, []).append(i)
-    cuttable = [(len(b), start, b[-1]) for start, b in sections.items() if len(b) > 1]
-    if not cuttable:
-        return None
-    _, _, last = max(cuttable)
+    exp_cuttable = [(start, b[-1]) for start, b in sections.items() if start in exp_roles and len(b) > 1]
+    if exp_cuttable:
+        _, last = max(exp_cuttable)
+    else:
+        cuttable = [(len(b), start, b[-1]) for start, b in sections.items() if len(b) > 1]
+        if not cuttable:
+            return None
+        _, _, last = max(cuttable)
     end = last + 1   # a bullet may wrap onto indented lines below it
     while end < len(lines) and lines[end].startswith((" ", "\t")) and lines[end].strip() and not BULLET.match(lines[end]):
         end += 1

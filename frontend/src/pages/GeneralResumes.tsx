@@ -555,7 +555,7 @@ const GeneralResumes = () => {
       ) : (
         <div className="panel" style={{ padding: 0, marginBottom: 0, overflow: 'hidden' }}>
           <div style={{ overflow: 'auto', maxHeight: 'calc(100vh - 300px)', minHeight: 200 }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 640 }}>
+            <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse', minWidth: 640 }}>
               <thead>
                 <tr style={{ position: 'sticky', top: 0, zIndex: 2, background: '#14141f', borderBottom: '1px solid var(--border)' }}>
                   <th className="gr-th">CV E CARGO-ALVO</th>

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { interviewService, STARStory } from '../services/interviewService';
-import { Plus, Wand2, Trash2, CheckCircle, X } from 'lucide-react';
+import { AnswerEvaluation, InterviewQuestion, interviewService, STARStory } from '../services/interviewService';
+import { Plus, Wand2, Trash2, CheckCircle, X, MessageSquare } from 'lucide-react';
 
 type StarPart = 'situation' | 'task' | 'action' | 'result';
 const STAR_PARTS: StarPart[] = ['situation', 'task', 'action', 'result'];
@@ -11,6 +11,42 @@ const InterviewPage = () => {
   const [rawExperience, setRawExperience] = useState('');
   const [showGenerator, setShowGenerator] = useState(false);
   const [generatedStory, setGeneratedStory] = useState<Omit<STARStory, 'id' | 'tags'> | null>(null);
+  const [showPractice, setShowPractice] = useState(false);
+  const [practiceRole, setPracticeRole] = useState('Senior AI Systems & LLM Platform Engineer');
+  const [practiceJD, setPracticeJD] = useState('');
+  const [questions, setQuestions] = useState<InterviewQuestion[]>([]);
+  const [selectedQuestion, setSelectedQuestion] = useState('');
+  const [practiceAnswer, setPracticeAnswer] = useState('');
+  const [evaluation, setEvaluation] = useState<AnswerEvaluation | null>(null);
+  const [isLoadingQ, setIsLoadingQ] = useState(false);
+  const [isEvaluating, setIsEvaluating] = useState(false);
+
+  const handleGenerateQuestions = async () => {
+    setIsLoadingQ(true);
+    setEvaluation(null);
+    try {
+      const qs = await interviewService.generateQuestions({ job_title: practiceRole, job_description: practiceJD, count: 6 });
+      setQuestions(qs);
+      if (qs.length && !selectedQuestion) setSelectedQuestion(qs[0].text);
+    } catch {
+      alert('Failed to generate enterprise interview questions');
+    } finally {
+      setIsLoadingQ(false);
+    }
+  };
+
+  const handleEvaluateAnswer = async () => {
+    if (!selectedQuestion.trim() || !practiceAnswer.trim()) return;
+    setIsEvaluating(true);
+    try {
+      const res = await interviewService.evaluateAnswer({ question: selectedQuestion, answer: practiceAnswer, job_title: practiceRole });
+      setEvaluation(res);
+    } catch {
+      alert('Failed to evaluate answer');
+    } finally {
+      setIsEvaluating(false);
+    }
+  };
 
   const loadStories = useCallback(async () => {
     setStories(await interviewService.getStories());
@@ -61,12 +97,15 @@ const InterviewPage = () => {
 
   return (
     <div className="animate-fade-in">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <h1 style={{ fontSize: '2rem', fontWeight: 700, marginBottom: '0.5rem' }}>Interview Prep</h1>
           <p style={{ color: 'var(--text-muted)' }}>Train with CBIS and STAR methodology assisted by AI.</p>
         </div>
-        <div style={{ display: 'flex', gap: '1rem' }}>
+        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+          <button className="btn btn-secondary" onClick={() => setShowPractice(!showPractice)}>
+            <MessageSquare size={18} /> Enterprise Practice
+          </button>
           <button className="btn btn-secondary" onClick={() => setShowManual(true)}>
             <Plus size={18} /> Add Manual Case
           </button>
@@ -75,6 +114,73 @@ const InterviewPage = () => {
           </button>
         </div>
       </div>
+
+      {showPractice && (
+        <div className="panel" style={{ border: '1px solid rgba(0, 184, 148, 0.35)', marginBottom: '1.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+            <h3 style={{ margin: 0 }}>Enterprise AI & Executive Interview Practice</h3>
+            <button className="btn btn-secondary" style={{ padding: '4px 8px' }} onClick={() => setShowPractice(false)}><X size={16} /></button>
+          </div>
+          <div style={{ display: 'grid', gap: '0.8rem' }}>
+            <input placeholder="Target role (e.g., Staff AI Engineer — Evals & Guardrails)" value={practiceRole} onChange={e => setPracticeRole(e.target.value)} />
+            <textarea
+              placeholder="Optional job description or key technical requirements..."
+              value={practiceJD}
+              onChange={e => setPracticeJD(e.target.value)}
+              style={{ height: '72px' }}
+            />
+            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+              <button className="btn btn-primary" onClick={handleGenerateQuestions} disabled={isLoadingQ}>
+                {isLoadingQ ? 'Generating Questions...' : 'Generate Enterprise Questions'}
+              </button>
+            </div>
+            {questions.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.5rem' }}>
+                {questions.map((q, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ textAlign: 'left', justifyContent: 'flex-start', borderColor: selectedQuestion === q.text ? 'var(--accent)' : undefined }}
+                    onClick={() => { setSelectedQuestion(q.text); setEvaluation(null); }}
+                  >
+                    <span><strong>[{q.category}]</strong> {q.text} <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>— {q.intent}</span></span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <textarea
+              placeholder="Selected question (or write your own)..."
+              value={selectedQuestion}
+              onChange={e => setSelectedQuestion(e.target.value)}
+              style={{ height: '64px', marginTop: '0.5rem' }}
+            />
+            <textarea
+              placeholder="Draft your STAR+R answer highlighting automated evals, observability, failure recovery, deterministic guardrails, and verified metrics..."
+              value={practiceAnswer}
+              onChange={e => setPracticeAnswer(e.target.value)}
+              style={{ height: '130px' }}
+            />
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button className="btn btn-primary" onClick={handleEvaluateAnswer} disabled={isEvaluating || !selectedQuestion.trim() || !practiceAnswer.trim()}>
+                {isEvaluating ? 'Evaluating...' : 'Evaluate Answer (Enterprise Bar)'}
+              </button>
+            </div>
+            {evaluation && (
+              <div style={{ padding: '1rem', borderRadius: 10, border: '1px solid var(--border)', background: 'rgba(255,255,255,0.03)', display: 'grid', gap: '0.75rem' }}>
+                <div style={{ fontWeight: 700, fontSize: '1.05rem', color: evaluation.score >= 7 ? '#22c55e' : '#fdcb6e' }}>
+                  Score: {evaluation.score} / 10
+                </div>
+                <div><strong>Feedback:</strong> {evaluation.feedback}</div>
+                <div><strong>Enterprise-Grade Rewrite:</strong><p style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{evaluation.improved_answer}</p></div>
+                {evaluation.tips?.length > 0 && (
+                  <ul style={{ margin: '0 0 0 1.2rem' }}>{evaluation.tips.map((t, i) => <li key={i}>{t}</li>)}</ul>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {showManual && (
         <div className="panel" style={{ border: '1px solid var(--border)' }}>
@@ -149,7 +255,7 @@ const InterviewPage = () => {
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '1.5rem', marginTop: '2rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))', gap: '1.5rem', marginTop: '2rem' }}>
         {stories.map(story => (
           <div key={story.id} className="panel" style={{ marginBottom: 0 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
@@ -179,8 +285,8 @@ const InterviewPage = () => {
       </div>
 
       {selectedStory && (
-        <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '2rem' }} onClick={() => setSelectedStory(null)}>
-          <div className="panel animate-scale-in" style={{ width: '100%', maxWidth: '800px', maxHeight: '90vh', overflowY: 'auto', border: '1px solid var(--border)', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)' }} onClick={e => e.stopPropagation()}>
+        <div className="mobile-modal-overlay" style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '2rem' }} onClick={() => setSelectedStory(null)}>
+          <div className="panel animate-scale-in mobile-modal-sheet" style={{ width: '100%', maxWidth: '800px', maxHeight: '90vh', overflowY: 'auto', border: '1px solid var(--border)', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)' }} onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '2rem' }}>
               <div>
                 <h2 style={{ color: 'var(--accent)', marginBottom: '0.5rem' }}>{selectedStory.title}</h2>

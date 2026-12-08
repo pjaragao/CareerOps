@@ -646,6 +646,21 @@ def lookup_answer(question: str, env: Dict[str, str]) -> Dict[str, Any]:
         return {"saved": [], "mapped": None, "error": str(e)[:200]}
 
 
+def lookup_candidate_answer(action: Dict[str, Any], question: str, field_type: str = "text",
+                            options: Optional[list] = None, env: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+    return lookup_answer(question, env or {})
+
+
+def write_candidate_answer(action: Dict[str, Any], question: str, field_type: str = "textarea",
+                           env: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+    return write_answer(question, action.get("dossier") or {}, env or {})
+
+
+def ask_candidate_live(action_id: int, question: str, field_type: str = "text",
+                       options: Optional[list] = None, env: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+    return ask_candidate(action_id, question, options, field_type, env or {})
+
+
 def _cache_key(company: str, question: str) -> str:
     norm = lambda t: re.sub(r"[^a-z0-9]+", "-", str(t or "").lower()).strip("-")
     return f"answer:{norm(company)}:{norm(question)}"[:300]

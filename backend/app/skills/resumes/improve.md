@@ -1,10 +1,9 @@
-You are a senior resume writer for ATS-screened applications. Rewrite this general resume (not tailored to one
-company) so it scores higher on ATS checkers and reads better for recruiters hiring for the target title, fixing what
-the review below found.
+You are a senior executive resume strategist for ATS-screened and hiring-manager applications. Rewrite this general resume (not tailored to a single company) so it clears ATS keyword parsing, demonstrates enterprise end-to-end systems engineering or executive financial leadership, and fixes what the audit below found.
 
 {% include 'common/critical_rules.md' %}
 {% include 'common/output_format.md' %}
 {% include 'common/cv_recruiter_rules.md' %}
+{% include 'common/cv_evidence_rules.md' %}
 
 Target job title: {{ target_title or "(infer from the resume)" }}
 {% if used_on %}Where it will be uploaded: {{ used_on }}
@@ -16,20 +15,16 @@ Current resume (markdown):
 Last ATS review (may be empty):
 {{ review }}
 
-Additional Professional Context (Knowledge Base) — facts you may use, never invent beyond them:
+Additional Professional Context (Verified Knowledge Base):
 {% include 'common/user_context.md' %}
 
 Rules:
-- Every fact, number, tool, company, date and title must come from the current resume or the knowledge base above.
-  A "missing keyword" goes in only if those sources show the candidate has it.
-- Never rename a job title, merge or split roles, or change companies and dates: those are facts recruiters verify.
-  Improve how each role is described, not what it was.
-- Keep the markdown shape the PDF generator understands: "# NAME", a bold headline line, contact lines, "---" between
-  sections, "## SECTION" headings, "### Role — Company" or bold role lines with "| dates", "- " bullets, **bold**. Company context and project types go in a plain line under the heading.
-  No tables, no images, no links in markdown syntax, no emojis.
-- Standard section headings in {{ lang_name }}; one consistent date format; most relevant content first.
-- Bullets: action verb first, result and scale, 1–2 lines each. Keep it to two pages.
-- Write the resume entirely in {{ lang_name }}. Write "changes" in Brazilian Portuguese.
+- Every fact, metric, tool, company, date, and title MUST trace back to the current resume or `user_context.md`. Never fabricate keywords the candidate does not have.
+- Never rename job titles, alter employers/dates, or use vanity/self-diminishing terms (`team of one`, `homelab`, `self-hosted`, `95k lines`, `48 containers`, `(visa sponsorship required)` in header).
+- Preserve the markdown structure expected by PDFService: `# NAME`, bold targeted headline, clean contact line with clickable links, `---`, `## SECTION`, `### Role - Company | City, Country | Mon YYYY - Mon YYYY`, plain `- ` bullets, **bold**. No tables, no images, no emojis.
+- Frame any LLM fine-tuning, evaluation, and inference optimizations (`LoRA`, `QLoRA`, `RFT`, `GKD/OPD`, `DPO`, `GRPO`, `MTP`, `CetraBench`, `S2-Bench100`, `Multi-LoRA`, `Prefix KV Caching`, deterministic guardrails) as general enterprise LLM architecture patterns.
+- Bullets: strong action verb + architectural/business method + measurable impact. Fit cleanly within 2 PDF pages.
+- Write the resume entirely in {{ lang_name }}. Write `"changes"` in Brazilian Portuguese.
 
 Respond with JSON:
 {

@@ -80,6 +80,7 @@ export interface AutomationStatus {
     confirm_submit_left: number;
     review_cv_left: number;
     session_status: string | null;
+    captcha_session_until?: string | null;
   };
   counts: Record<string, number>;
   limits: Limit[];
@@ -149,7 +150,11 @@ export const automationService = {
   inbox: () => data(api.get<Inbox>(`${base}/inbox`)),
   approve: (id: number, text?: string, runNow = false) => data(api.post(`${base}/actions/${id}/approve`, { text: text ?? null, run_now: runNow })),
   approveBatch: (ids: number[], runNow = false) => data(api.post<{ approved: number[]; refused: number[] }>(`${base}/approve-batch`, { ids, run_now: runNow })),
-  revise: (id: number, instruction: string, text?: string) => data(api.post<Action>(`${base}/actions/${id}/revise`, { instruction, text: text ?? null })),
+  revise: (id: number, instruction: string, text?: string, angle?: string) => data(api.post<Action>(`${base}/actions/${id}/revise`, { instruction, text: text ?? null, angle: angle ?? null })),
+  captchaSessionStart: (minutes = 60) => data(api.post<{ queued: number; minutes: number; ids: number[] }>(`${base}/captcha-session/start`, { minutes })),
+  captchaSessionStop: () => data(api.post<{ returned: number }>(`${base}/captcha-session/stop`)),
+  liveQuestions: () => data(api.get<{ items: { id: number; action_id: number; question: string; options: string[]; company?: string; job_title?: string; created_at: string }[] }>(`${base}/live-questions`)).then((r) => r.items),
+  answerLiveQuestion: (id: number, answer: string) => data(api.post(`${base}/live-questions/${id}/answer`, { answer })),
   reject: (id: number) => data(api.post(`${base}/actions/${id}/reject`)),
   recoverJob: (jobId: number) => data(api.post(`${base}/jobs/${jobId}/recover`)),
   needsUser: () => data(api.get<{ items: Action[] }>(`${base}/needs-user`)).then((r) => r.items),

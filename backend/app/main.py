@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
@@ -7,10 +8,42 @@ from app.core.auth import origin_guard
 from app.api import jobs, interview, profile, actions, settings as settings_api, documents, linkedin_copilot, ai_settings, general_resumes, automation, job_searches, approval
 from app.services.linkedin_copilot_service import LinkedInCopilotService
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    for name, fn_loader in (
+        ("migrations_v12", lambda: __import__("app.services.linkedin_voice_service", fromlist=["ensure_schema"]).ensure_schema()),
+        ("migrations_v13", lambda: __import__("app.services.job_pipeline_service", fromlist=["ensure_schema"]).ensure_schema()),
+        ("migrations_v14", lambda: __import__("app.services.general_resume_service", fromlist=["ensure_schema"]).ensure_schema()),
+        ("migrations_v15", lambda: (
+            __import__("app.services.automation_service", fromlist=["ensure_schema"]).ensure_schema(),
+            __import__("app.services.job_search_service", fromlist=["JobSearchService"]).JobSearchService.ensure_seeds(),
+        )),
+        ("migrations_v16", lambda: __import__("app.services.portfolio_service", fromlist=["ensure_schema"]).ensure_schema()),
+    ):
+        try:
+            await asyncio.to_thread(fn_loader)
+        except Exception as e:
+            logging.getLogger("automation").warning("%s not applied: %s", name, e)
+    tasks = [
+        _portfolio_pull(), _automation(), _triage(), _documents(), _discovery(),
+        _email_monitor(), _publish_scheduled_posts(), _job_pipeline(), _auto_drafts(), _saved_comments(),
+    ]
+    running = [asyncio.create_task(coro) for coro in tasks]
+    app.state.bg_tasks = running
+    try:
+        yield
+    finally:
+        for t in running:
+            t.cancel()
+        await asyncio.gather(*running, return_exceptions=True)
+
+
 app = FastAPI(
     title="LinkedIn Career Ops API",
     description="API for managing LinkedIn job applications, resumes, and interview prep.",
-    version="2.0.0"
+    version="2.0.0",
+    lifespan=lifespan,
 )
 
 # Set up CORS - Permissive for extension development
@@ -85,13 +118,26 @@ async def _saved_comments():
 
 
 async def _automation():
-    """Every minute: the books of the Autopilot queue. While it is off, nothing else happens."""
+    """Every 20 s: fast queue housekeeping, leases, proposals, and WhatsApp notifications."""
     from app.services.automation_service import AutomationService
     while True:
         try:
             await asyncio.to_thread(AutomationService.tick)
         except Exception as e:
             logging.getLogger("automation").warning("automation tick failed: %s", e)
+        await asyncio.sleep(20)
+
+
+async def _triage():
+    """Every 60 s: AI job triage and proposal scoring (runs separately so it never blocks leases)."""
+    from app.services.automation_service import AutomationService
+    await asyncio.sleep(15)
+    while True:
+        try:
+            if AutomationService.state().get("mode") != "off":
+                await asyncio.to_thread(AutomationService.triage_tick)
+        except Exception as e:
+            logging.getLogger("automation").warning("triage tick failed: %s", e)
         await asyncio.sleep(60)
 
 
@@ -147,45 +193,6 @@ async def _portfolio_pull():
             logging.getLogger("portfolio").warning("portfolio pull failed: %s", e)
         await asyncio.sleep(3600)
 
-
-@app.on_event("startup")
-async def start_scheduler():
-    try:
-        from app.services.linkedin_voice_service import ensure_schema
-        await asyncio.to_thread(ensure_schema)   # migrations_v12: line of thought and networking plans
-    except Exception as e:
-        logging.getLogger("linkedin_copilot").warning("migrations_v12 not applied: %s", e)
-    try:
-        from app.services.job_pipeline_service import ensure_schema as ensure_jobs_schema
-        await asyncio.to_thread(ensure_jobs_schema)   # migrations_v13: eligibility check of jobs
-    except Exception as e:
-        logging.getLogger("job_pipeline").warning("migrations_v13 not applied: %s", e)
-    try:
-        from app.services.general_resume_service import ensure_schema as ensure_resumes_schema
-        await asyncio.to_thread(ensure_resumes_schema)   # migrations_v14: general CVs for job boards
-    except Exception as e:
-        logging.getLogger("general_resumes").warning("migrations_v14 not applied: %s", e)
-    try:
-        from app.services.automation_service import ensure_schema as ensure_automation_schema
-        from app.services.job_search_service import JobSearchService
-        await asyncio.to_thread(ensure_automation_schema)   # migrations_v15: Autopilot and email monitor
-        await asyncio.to_thread(JobSearchService.ensure_seeds)
-    except Exception as e:
-        logging.getLogger("automation").warning("migrations_v15 not applied: %s", e)
-    try:
-        from app.services.portfolio_service import ensure_schema as ensure_portfolio_schema
-        await asyncio.to_thread(ensure_portfolio_schema)   # migrations_v16: portfolio link and views per job
-    except Exception as e:
-        logging.getLogger("portfolio").warning("migrations_v16 not applied: %s", e)
-    app.state.portfolio_pull = asyncio.create_task(_portfolio_pull())
-    app.state.automation = asyncio.create_task(_automation())
-    app.state.documents = asyncio.create_task(_documents())
-    app.state.discovery = asyncio.create_task(_discovery())
-    app.state.email_monitor = asyncio.create_task(_email_monitor())
-    app.state.linkedin_scheduler = asyncio.create_task(_publish_scheduled_posts())
-    app.state.job_pipeline = asyncio.create_task(_job_pipeline())
-    app.state.linkedin_drafts = asyncio.create_task(_auto_drafts())
-    app.state.saved_comments = asyncio.create_task(_saved_comments())
 
 @app.get("/")
 async def root():

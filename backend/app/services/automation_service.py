@@ -81,46 +81,20 @@ def _deterministic_answer(question: str) -> Optional[str]:
     raw = (question or "").strip()
     if not raw:
         return None
-    tail = raw.split(" › ")[-1].lower()
+    tail = raw.split(" › ")[-1].strip()
     low = raw.lower()
-    text = f"{low}\n{tail}"
-    if re.search(r"notice\s*period|aviso\s*pr[eé]vio|per[ií]odo de aviso|incorporaci[oó]n|how\s+soon\s+can\s+you\s+start|earliest\s+start", text):
-        return "21" if re.search(r"\b(in\s+days|dias)\b", text) else "3 weeks"
-    if re.search(r"driver'?s?\s+licen[cs]e|driving\s+licen[cs]e|carnet\s+de\s+conducir|\bcnh\b", text):
-        return "Yes"
-    if re.search(r"provide.*references|professional\s+references|\b\d*\s*references\b", text):
-        return "Yes"
-    if re.search(
-        r"relatives?|family\s+member|conflict\s+of\s+interest|significant\s+interest|0\.1%|"
-        r"previously\s+employed|worked\s+for\s+|former\s+employee|government\s+official|"
-        r"bound\s+by\s+any\s+agreement|non[- ]?compete|restrictive\s+covenant",
-        text,
-    ):
-        return "No"
-    if re.search(
-        r"privacy|consent|certif(y|ied)|acknowledge|i\s+agree|accept.*terms|background\s+check|"
-        r"data\s+processing|retention|accurate\s+and\s+true|confirm\s+that|\blgpd\b|\bgdpr\b",
-        text,
-    ):
-        return "Yes"
-    if re.search(r"end\s+date\s+month|graduation\s+month|month.*graduat|m[eê]s.*conclus[aã]o", text):
-        return "December"
-    if re.search(r"highest\s+level\s+of\s+education|\bdegree\b|escolaridade|forma[cç][aã]o", text):
-        return "Bachelor's Degree"
-    if re.search(r"strictly\s+(looking\s+for\s+)?remote|only\s+remote", text):
-        return "No"
-    if re.search(r"willing\s+to\s+travel|comfortable\s+working\s+remotely|time\s*zone|overlap\s+with|remote\s+work|trabalho\s+remoto", text):
-        return "Yes"
-    if re.search(
-        r"(legally\s+)?authorized\s+to\s+work\s+in\s+(the\s+)?(united\s+states|\bus\b|\busa\b|"
-        r"united\s+kingdom|\buk\b|spain|european\s+union|\beu\b|canada)|\beu\s+citizen",
-        text,
-    ):
-        return "No"
-    if re.search(r"(legally\s+)?authorized\s+to\s+work\s+in\s+brazil|autorizado.*trabalhar.*brasil", text):
-        return "Yes"
-    if re.search(r"(require|need).*?(visa\s+)?sponsorship|visa\s+sponsorship|visto\s+de\s+trabalho", text):
-        return "Yes"
+    text = f"{low}\n{tail.lower()}"
+    try:
+        from app.services.form_mapper import FormMapper
+        from app.services.linkedin_copilot_service import LinkedInCopilotService as Copilot
+        mapper = FormMapper(Copilot._facts())
+        for candidate in (tail, raw):
+            if candidate:
+                mapped = mapper.answer({"label": candidate, "type": "text", "options": []})
+                if mapped is not None:
+                    return str(mapped)
+    except Exception:
+        pass
     if re.search(r"salary\s+expectation|desired\s+(annual\s+)?(base\s+)?(salary|compensation|pay)|pretens[aã]o\s+salarial|hourly\s+rate|remunera[cç][aã]o", text):
         if "eur" in text or "€" in text:
             return "74400"
@@ -131,14 +105,8 @@ def _deterministic_answer(question: str) -> Optional[str]:
         if "hour" in text or "hora" in text:
             return "45"
         return "84000"
-    if re.search(r"\b(gender|sex)\b|identidade\s+de\s+g[eê]nero", text):
-        return "Male"
-    if re.search(r"hispanic\s+or\s+latino|\b(ethnicity|race)\b|ra[cç]a|etnia", text):
-        return "Hispanic or Latino"
-    if re.search(r"\b(disability|disabled|veteran|pcd)\b", text):
-        return "No"
-    if re.search(r"how\s+did\s+you\s+hear|where\s+did\s+you\s+hear|referral\s+source|como\s+soube", text):
-        return "LinkedIn"
+    if re.search(r"end\s+date\s+month|graduation\s+month|month.*graduat|m[eê]s.*conclus[aã]o", text):
+        return "December"
     return None
 # Everything else (unknown question, captcha, login, an account to create…) is yours: Precisa de você
 
@@ -184,7 +152,7 @@ def ensure_schema() -> None:
         with conn.cursor() as cur:
             for name in ("migrations_v15.sql", "migrations_v17.sql", "migrations_v18.sql", "migrations_v19.sql",
                          "migrations_v20.sql", "migrations_v21.sql", "migrations_v22.sql", "migrations_v23.sql",
-                         "migrations_v24.sql", "migrations_v25.sql"):
+                         "migrations_v24.sql", "migrations_v25.sql", "migrations_v26.sql"):
                 cur.execute((folder / name).read_text(encoding="utf-8"))
         conn.commit()
     finally:
@@ -479,7 +447,7 @@ class AutomationService:
     @staticmethod
     async def revise(action_id: int, instruction: str, text: Optional[str] = None, angle: Optional[str] = None) -> Optional[dict]:
         """Your request for a comment still to approve: the AI rewrites it (from your edit, if any) and it waits for you again."""
-        from app.services.linkedin_copilot_service import LinkedInCopilotService as Copilot
+        from app.services.linkedin_copilot_service import LinkedInCopilotService as Copilot, normalize_angle
         action = _one("SELECT * FROM public.automation_actions WHERE id = %s AND status = 'proposed' AND kind = 'comment'", (action_id,))
         if not action:
             return None
@@ -488,14 +456,16 @@ class AutomationService:
         post = _one("SELECT * FROM public.linkedin_engagement WHERE id = %s", (action["target_id"],))
         if not post or not post.get("post_url"):
             raise ValueError("Post do comentário não encontrado")
+        norm_angle = normalize_angle(angle) if angle else None
         item = await Copilot.add_engagement(post.get("post_text") or "", post["post_url"], post.get("author_name"), post.get("author_headline"),
-                                            instruction=instruction or (None if (post.get("comment_variants") or {}).get(angle)
+                                            instruction=instruction or (None if (post.get("comment_variants") or {}).get(norm_angle or angle)
                                                                         else "Write the comment in the chosen angle."),
                                             regenerate=bool(instruction), angle=angle)
         if not (item.get("comment_draft") or "").strip():
             raise ValueError("A IA não devolveu um comentário: tente outro pedido")
         payload = {**(action["payload"] or {}), "text": item["comment_draft"], "relevance": item.get("relevance"), "reason": item.get("reason"),
-                   "variants": item.get("comment_variants") or {}}
+                   "variants": item.get("comment_variants") or {}, "recommended_angle": item.get("recommended_angle"),
+                   "post_pattern": item.get("post_pattern"), "pattern_reason": item.get("pattern_reason")}
         updated = _one("""UPDATE public.automation_actions SET payload = %s, updated_at = NOW()
                            WHERE id = %s AND status = 'proposed' RETURNING *""", (Json(payload), action_id))
         if updated:
@@ -579,8 +549,14 @@ class AutomationService:
     # ── Needs you ────────────────────────────────────────────────────────
     @staticmethod
     def needs_user() -> List[dict]:
-        return _rows("""SELECT * FROM public.automation_actions WHERE status IN ('needs_user', 'review_docs', 'awaiting_confirm')
-                         ORDER BY updated_at DESC LIMIT 200""")
+        rows = _rows("""SELECT a.*, j.triage_score, j.company, j.job_title, j.location, j.source AS job_source
+                          FROM public.automation_actions a
+                     LEFT JOIN public.job_listings j ON a.target_type = 'job' AND j.id = a.target_id
+                         WHERE a.status IN ('needs_user', 'review_docs', 'awaiting_confirm')
+                         ORDER BY a.updated_at DESC LIMIT 200""")
+        for r in rows:
+            r["fit"] = AutomationService.fit_of(r)
+        return rows
 
     @staticmethod
     def _upsert_answer(cur, question: str, answer: str, field_type: str = "text") -> None:
@@ -1070,8 +1046,10 @@ class AutomationService:
                     # messages keep the long one
                     low, high = (auto_cfg.get("apply_gap_minutes") if action["kind"] == "apply" else None) \
                         or auto_cfg.get("write_gap_minutes") or [5, 20]
-                    cur.execute("UPDATE public.automation_state SET next_write_at = %s WHERE id = 1",
-                                (now() + timedelta(minutes=random.uniform(low, high)),))
+                    gap = random.uniform(low, high)
+                    if gap > 0:
+                        cur.execute("UPDATE public.automation_state SET next_write_at = %s WHERE id = 1",
+                                    (now() + timedelta(minutes=gap),))
                 _event(cur, action["id"], "backend", "claimed", {"worker": worker, "verify_only": verify_only})
             conn.commit()
         finally:
@@ -1126,7 +1104,7 @@ class AutomationService:
                 from app.services.bot_service import BotService
                 a = _one("SELECT title FROM public.automation_actions WHERE id = %s", (action_id,)) or {}
                 BotService.notify("captcha", f"🧩 CAPTCHA esperando você no noVNC: {a.get('title') or f'ação #{action_id}'}\n"
-                                  f"{settings.CAREEROPS_NOVNC_URL or ''}\nResolva o desafio; o resto o sistema faz.",
+                                  f"{settings.novnc_url() or ''}\nResolva o desafio; o resto o sistema faz.",
                                   {"action_id": action_id}, urgent=True, key=f"captcha:{action_id}:{now().strftime('%Y%m%d%H')}")
             except Exception as e:
                 log.warning("captcha notice failed: %s", e)
@@ -1276,6 +1254,9 @@ class AutomationService:
             return AutomationService._to_user(action_id, code, f"Pode já ter sido enviado, confira antes de repetir. {text}".strip(), questions)
         if not CAPTCHA_RE.search(f"{code} {text}") and CLOSED_JOB_RE.search(text or ""):
             return AutomationService._discard(action, "job_closed", text)
+        if action["lane"] == "ats" and (code == "captcha" or CAPTCHA_RE.search(f"{code} {text}")):
+            from app.services.site_service import SiteService
+            SiteService.record_block(action.get("target_url") or "", f"{code} {text}")
         lanes = (config().get("claude") or {}).get("lanes") or []
         ats_auth_code = action["lane"] == "ats" and code in ("account_required", "email_verification")
         if (code in CLAUDE_CODES or ats_auth_code) and action["claude_attempts"] < 1 and action["lane"] in lanes:
@@ -1335,7 +1316,8 @@ class AutomationService:
                     f"Resume Excerpt: {(job.get('resume_markdown') or '')[:3000]}\n"
                     f"Questions to answer JSON: {json.dumps(pending, ensure_ascii=False)}\n"
                     "Rules: Answer ONLY what can be truthfully derived from the facts, resume, or standard job-application conventions "
-                    "for this candidate (lives in Florianopolis, Brazil; graduated Bachelor in Mechanical Engineering at UFSC in 12/2011; "
+                    "for this candidate (lives in Florianopolis, Brazil; B.Eng. in Sanitary and Environmental Engineering at UFSC 12/2011; "
+                    "MBA in Project Management 2016 and MBA in Finance & Controlling 2021; "
                     "not US/EU/UK citizen; requires visa sponsorship outside Brazil; fluent Portuguese & English; CNH / driver's license Yes; "
                     "notice period 3 weeks / 21 days; open to hybrid & remote). NEVER invent skills, licenses, or years the candidate does not have. "
                     "If ANY question requires personal judgment, asks for an NDA/non-compete agreement, or has an impossible country/residency requirement, "
@@ -1525,13 +1507,18 @@ class AutomationService:
         """Puts every apply stuck on a CAPTCHA back in the queue, marked live, and for `minutes` only those run (one at a
         time): the worker opens each one in the browser you watch in noVNC and waits for you to solve the challenge."""
         minutes = max(10, min(int(minutes or 60), 240))
-        items = [a for a in _rows("""SELECT * FROM public.automation_actions WHERE kind = 'apply' AND status = 'needs_user'
-                                     ORDER BY rank, sort_at DESC""") if AutomationService._is_captcha_item(a)]
+        items = [a for a in _rows("""SELECT a.*, (j.id IS NULL OR COALESCE(j.resume_markdown, '') <> '') AS has_cv
+                                      FROM public.automation_actions a
+                                 LEFT JOIN public.job_listings j ON a.target_type = 'job' AND j.id = a.target_id
+                                     WHERE a.kind = 'apply' AND a.status = 'needs_user'
+                                     ORDER BY a.rank, a.sort_at DESC""") if AutomationService._is_captcha_item(a)]
         for a in items:
-            _rows("""UPDATE public.automation_actions SET status = 'queued', lane = 'ats', error_code = NULL, error_text = NULL, questions = '[]',
-                            run_now = TRUE, last_run_fingerprint = NULL, result = result || '{"live_captcha": true}'::jsonb, updated_at = NOW()
-                      WHERE id = %s""", (a["id"],))
-            AutomationService.add_event(a["id"], "user", "captcha_session", {"minutes": minutes})
+            next_status = "queued" if a.get("has_cv") else "approved"
+            _rows("""UPDATE public.automation_actions SET status = %s, lane = 'ats', error_code = NULL, error_text = NULL, questions = '[]',
+                            run_now = TRUE, approved_at = COALESCE(approved_at, NOW()), last_run_fingerprint = NULL,
+                            result = result || '{"live_captcha": true}'::jsonb, updated_at = NOW()
+                      WHERE id = %s""", (next_status, a["id"]))
+            AutomationService.add_event(a["id"], "user", "captcha_session", {"minutes": minutes, "next_status": next_status})
         _rows("UPDATE public.automation_state SET captcha_session_until = NOW() + make_interval(mins => %s) WHERE id = 1", (minutes,))
         return {"queued": len(items), "minutes": minutes, "ids": [a["id"] for a in items]}
 
@@ -1541,7 +1528,7 @@ class AutomationService:
         _rows("UPDATE public.automation_state SET captcha_session_until = NULL WHERE id = 1")
         back = _rows("""UPDATE public.automation_actions SET status = 'needs_user', error_code = 'captcha',
                                error_text = 'Sessão de CAPTCHA encerrada antes desta vaga', run_now = FALSE, updated_at = NOW()
-                         WHERE status IN ('queued', 'escalated') AND (result->>'live_captcha')::boolean IS TRUE RETURNING id""")
+                         WHERE status IN ('approved', 'queued', 'escalated') AND (result->>'live_captcha')::boolean IS TRUE RETURNING id""")
         _rows("UPDATE public.automation_actions SET result = result - 'live_captcha' WHERE (result->>'live_captcha')::boolean IS TRUE AND status <> 'running_ext' AND status <> 'running_claude'")
         return {"returned": len(back)}
 
@@ -1611,7 +1598,10 @@ class AutomationService:
                 if state["mode"] == "off":
                     conn.commit()
                     return {"action": None, "reason": "off"}
-                cur.execute("SELECT COUNT(*) AS n FROM public.automation_runs WHERE kind = 'claude' AND started_at >= %s", (_period_start("day"),))
+                cur.execute("""SELECT COUNT(*) AS n FROM public.automation_runs
+                                WHERE kind = 'claude' AND started_at >= %s
+                                  AND COALESCE(result_class, '') NOT IN ('deferred', 'provider_error')
+                                  AND COALESCE(model, '') NOT LIKE '%%hermes%%'""", (_period_start("day"),))
                 if cur.fetchone()["n"] >= cfg.get("per_day", 15):
                     conn.commit()
                     return {"action": None, "reason": "daily_cap"}
@@ -1626,6 +1616,12 @@ class AutomationService:
                 if claude_paused:
                     lanes = [l for l in lanes if l == "ats"]
                 live = AutomationService.captcha_session_active(state)
+                if live:
+                    cur.execute("""SELECT 1 FROM public.automation_actions WHERE status IN ('running_ext', 'running_claude', 'verifying')
+                                     AND (result->>'live_captcha')::boolean IS TRUE LIMIT 1""")
+                    if cur.fetchone():
+                        conn.commit()
+                        return {"action": None, "reason": "captcha_session_busy"}
                 cur.execute("""SELECT * FROM public.automation_actions
                                 WHERE status = 'escalated' AND lane = ANY(%s)
                                   AND (scheduled_for IS NULL OR scheduled_for <= NOW())
@@ -1705,7 +1701,8 @@ class AutomationService:
     @staticmethod
     def claude_result(action_id: int, run_id: int, status: str, summary: str = "", questions: Optional[list] = None,
                       audit_flags: Optional[list] = None, cost_usd: Optional[float] = None, transcript: Optional[dict] = None,
-                      usage: Optional[dict] = None, provider_error: bool = False) -> Optional[dict]:
+                      usage: Optional[dict] = None, provider_error: bool = False,
+                      confirmation_proof: Optional[dict] = None) -> Optional[dict]:
         usage = usage or {}
         tokens = sum(int(usage.get(k) or 0) for k in ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens"))
         target = _one("SELECT target_url FROM public.automation_actions WHERE id = %s", (action_id,)) or {}
@@ -1751,9 +1748,12 @@ class AutomationService:
             AutomationService.halt(f"Claude fora do alvo na ação #{action_id}: {'; '.join(map(str, audit_flags))[:300]}", [action["lane"]], source="claude")
             return AutomationService._to_user(action_id, "claude_audit", f"Saiu do alvo: {'; '.join(map(str, audit_flags))[:500]}")
         if status == "done":   # the worker looks at the page: the model saying so is not enough
+            patch = {"executed": True, "claude_summary": summary, "executed_at": now().isoformat()}
+            if confirmation_proof and (confirmation_proof.get("url") or confirmation_proof.get("snippet")):
+                patch["confirmation_proof"] = confirmation_proof
             return _one("""UPDATE public.automation_actions SET status = 'unknown_outcome', scheduled_for = NULL, lease_owner = NULL,
                                   result = result || %s, updated_at = NOW() WHERE id = %s RETURNING *""",
-                        (Json({"executed": True, "claude_summary": summary, "executed_at": now().isoformat()}), action_id))
+                        (Json(patch), action_id))
         if status in ("job_closed", "already_applied"):
             return AutomationService.escalate(action_id, status, summary or status, [], "claude")
         summary_text = summary or "O Claude não conseguiu concluir"
@@ -1777,7 +1777,7 @@ class AutomationService:
         return {"state": state, "counts": counts, "limits": AutomationService.limits(state), "claude_today": claude_today,
                 "claude_per_day": (config().get("claude") or {}).get("per_day", 15), "worker_online": bool(seen and now() - seen < timedelta(minutes=3)),
                 "final_submit_possible": AutomationService._allow_final(state, "apply", None),
-                "novnc_url": settings.CAREEROPS_NOVNC_URL}
+                "novnc_url": settings.novnc_url()}
 
     @staticmethod
     def running() -> List[dict]:
@@ -1810,6 +1810,8 @@ class AutomationService:
         # what the screens and the queue no longer need: screenshots are removed by the worker, their rows here
         _rows("DELETE FROM public.automation_events WHERE at < NOW() - INTERVAL '90 days'")
         _rows("DELETE FROM public.approval_links WHERE expires_at < NOW() - INTERVAL '30 days'")   # each Lolo summary makes one
+        if _one("SELECT 1 FROM public.automation_state WHERE id = 1 AND captcha_session_until IS NOT NULL AND captcha_session_until < NOW()"):
+            AutomationService.captcha_session_stop()
 
     @staticmethod
     def prepare_documents() -> int:
@@ -1825,7 +1827,7 @@ class AutomationService:
         def one(action: dict) -> int:
             try:
                 # token plan, phase 3: no documents for a site that only you can pass, nor for a page another action holds
-                block = SiteService.human_block(action.get("target_url") or "")
+                block = None if (action.get("result") or {}).get("live_captcha") else SiteService.human_block(action.get("target_url") or "")
                 if block:
                     AutomationService._to_user(action["id"], "captcha", "Este site pediu CAPTCHA nas últimas tentativas: os documentos esperam você resolver.")
                     return 0
@@ -1910,7 +1912,9 @@ class AutomationService:
                 "comment", f"comment:{e['id']}", e.get("author_name") or "Post", e["post_url"],
                 {"post_url": e["post_url"], "post_head": (e.get("post_text") or "")[:500], "post_full": (e.get("post_text") or "")[:6000],
                  "author": e.get("author_name"), "text": e["comment_draft"],
-                 "relevance": e.get("relevance"), "reason": e.get("reason"), "variants": e.get("comment_variants") or {}},
+                 "relevance": e.get("relevance"), "reason": e.get("reason"), "variants": e.get("comment_variants") or {},
+                 "recommended_angle": e.get("recommended_angle"), "post_pattern": e.get("post_pattern"),
+                 "pattern_reason": e.get("pattern_reason")},
                 target_type="engagement", target_id=e["id"], rank=10 if e.get("market") != "br" else 11, sort_at=e.get("created_at")))
         # jobs you added by hand wait for approval too (what the searches find is proposed by the triage)
         for j in _rows("""
@@ -2062,20 +2066,24 @@ class AutomationService:
 
     @staticmethod
     def tick() -> None:
-        """Blocking: main.py calls it from a thread. Off, it only keeps the books."""
-        from app.services.job_search_service import JobSearchService
+        """Fast queue housekeeping (20 s loop in main.py). Off, it only keeps the books."""
         from app.services.bot_service import BotService
         AutomationService.housekeeping()
         AutomationService.expire_stale_proposals()
         if AutomationService.state().get("mode") != "off":
             AutomationService.schedule_reads()
-            # documents for approved jobs run in their own loop (main._documents, 2026-11-17): minutes of Sonnet per job
-            # never hold the books, the job reading or the notifications
-            JobSearchService.triage_pending()
-            JobSearchService.propose_ready()
             AutomationService.sync_proposals()
-            JobSearchService.score_proposed()
         try:   # what to tell you on WhatsApp; a failure here never holds the queue
             BotService.collect()
         except Exception as e:
             log.warning("bot notifications not collected: %s", e)
+
+    @staticmethod
+    def triage_tick() -> None:
+        """AI triage & proposal scoring (60 s separate loop in main.py so LLM calls never block lease cleanup)."""
+        from app.services.job_search_service import JobSearchService
+        if AutomationService.state().get("mode") != "off":
+            JobSearchService.triage_pending()
+            JobSearchService.propose_ready()
+            AutomationService.sync_proposals()
+            JobSearchService.score_proposed()

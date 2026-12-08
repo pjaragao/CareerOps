@@ -134,10 +134,11 @@ const what = (a: Action): { title: string; sub: string } => {
 };
 
 const chip: React.CSSProperties = { background: 'rgba(255,255,255,.06)', color: 'var(--text-muted)', border: 'none', cursor: 'pointer' };
-// The kinds of comment the AI drafts all at once (backend COMMENT_ANGLES): picking one only swaps the text, no new AI call
+// 5 distinct comment archetypes (+ legacy keys for items already in the queue)
 const VERSIONS: [string, string][] = [
-  ['tecnico', 'Técnico'], ['elogio', 'Elogio + problema'], ['pergunta', 'Pergunta'],
-  ['contraponto', 'Contraponto'], ['complemento', 'Complemento'], ['experiencia', 'Minha experiência'],
+  ['insight', 'Insight técnico'], ['pergunta', 'Pergunta afiada'], ['contraponto', 'Contraponto'],
+  ['sintese', 'Ponte sistêmica'], ['bastidor', 'Evidência real'],
+  ['tecnico', 'Técnico'], ['elogio', 'Elogio + problema'], ['complemento', 'Complemento'], ['experiencia', 'Minha experiência'],
 ];
 // Like the extension's comment card: edit it yourself, or tell the AI what to change; either way it waits for your ✓
 const CommentEditor = ({ action, text, setText, onRevised }: { action: Action; text: string; setText: (t: string) => void; onRevised: () => void }) => {
@@ -146,10 +147,12 @@ const CommentEditor = ({ action, text, setText, onRevised }: { action: Action; t
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
+  const variants: Record<string, string> = action.payload.variants || {};
+  const activeAngle = Object.keys(variants).find((k) => variants[k] === text) || action.payload.recommended_angle;
   const revise = (instruction: string) => {
     if (!instruction.trim()) return;
     setBusy(true); setError(''); setNote('');
-    auto.revise(action.id, instruction.trim(), text !== action.payload.text ? text : undefined)
+    auto.revise(action.id, instruction.trim(), text !== action.payload.text ? text : undefined, activeAngle)
       .then((a) => { setText(a.payload.text || ''); setNote(`Revisado com o pedido “${instruction.trim()}”. Aprove pelo ✓ quando estiver bom.`); setAsk(''); onRevised(); })
       .catch((e) => setError(errorText(e)))
       .finally(() => setBusy(false));
@@ -157,14 +160,20 @@ const CommentEditor = ({ action, text, setText, onRevised }: { action: Action; t
   const tab = (id: 'edit' | 'ai', label: string) => (
     <button type="button" className={`jb-pill${mode === id ? ' active' : ''}`} style={mode === id ? { ...chip, background: `${GREEN}22`, color: GREEN } : chip} onClick={() => setMode(id)}>{label}</button>
   );
-  const variants: Record<string, string> = action.payload.variants || {};
   const versions = VERSIONS.filter(([k]) => variants[k]);
   return <>
+    {(action.payload.post_pattern || action.payload.pattern_reason) && (
+      <div style={row}>
+        {action.payload.post_pattern && <span style={badge('#8b85ff')}>{action.payload.post_pattern}</span>}
+        {action.payload.pattern_reason && <span style={muted}>{action.payload.pattern_reason}</span>}
+      </div>
+    )}
     {versions.length > 1 && <div style={row}>
       {versions.map(([k, label]) => {
         const on = text === variants[k];
+        const rec = action.payload.recommended_angle === k;
         return <button key={k} type="button" className={`jb-pill${on ? ' active' : ''}`} title={variants[k]}
-          style={on ? { ...chip, background: `${GREEN}22`, color: GREEN } : chip} disabled={busy} onClick={() => setText(variants[k])}>{label}</button>;
+          style={on ? { ...chip, background: `${GREEN}22`, color: GREEN } : chip} disabled={busy} onClick={() => setText(variants[k])}>{rec ? `★ ${label}` : label}</button>;
       })}
     </div>}
     <div style={row}>{tab('edit', '✏️ Editar')}{tab('ai', '✨ Pedir à IA')}</div>
@@ -469,6 +478,68 @@ const needsWhat = (a: Action): { title: string; sub: string } => {
   return { title: a.title || w.title, sub: [reason, w.sub].filter(Boolean).join(' · ') };
 };
 
+const Timeline = ({ actionId }: { actionId: number }) => {
+  const [open, setOpen] = useState(false);
+  const [events, setEvents] = useState<{ id: number; at: string; source: string; level: string; event: string; data: any }[] | null>(null);
+  const [error, setError] = useState('');
+  const toggle = () => {
+    const next = !open;
+    setOpen(next);
+    if (next && events === null) {
+      auto.events(actionId).then(setEvents).catch((e) => setError(errorText(e)));
+    }
+  };
+  return (
+    <div>
+      <button type="button" style={{ ...muted, background: 'none', border: 'none', padding: 0, cursor: 'pointer', textDecoration: 'underline' }} onClick={toggle}>
+        {open ? 'Ocultar timeline de eventos' : 'Timeline de eventos'}
+      </button>
+      {open && (
+        <div style={{ marginTop: 6, padding: '0.55rem 0.7rem', border: '1px solid var(--border)', borderRadius: 8, background: 'rgba(255,255,255,.02)', maxHeight: 240, overflow: 'auto', ...stack, gap: 4 }}>
+          {error ? <Failure text={error} /> : events === null ? <span style={muted}>Carregando…</span> : events.length === 0 ? <span style={muted}>Sem eventos registrados.</span> : events.map((ev) => (
+            <div key={ev.id} style={{ fontSize: '0.78rem', color: ev.level === 'error' ? RED : ev.level === 'warning' ? YELLOW : 'var(--text-muted)' }}>
+              <strong>{when(ev.at)}</strong> [{ev.source}] <code>{ev.event}</code>
+              {ev.data && Object.keys(ev.data).length > 0 && ` — ${JSON.stringify(ev.data).slice(0, 180)}`}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+const LiveQuestionsBanner = ({ setError }: { setError: (e: string) => void }) => {
+  const { data: questions, refresh } = useLive(auto.liveQuestions, 6000);
+  const [drafts, setDrafts] = useState<Record<number, string>>({});
+  const [busyId, setBusyId] = useState<number | null>(null);
+  if (!questions || questions.length === 0) return null;
+  const send = (id: number, val?: string) => {
+    const answer = (val ?? drafts[id] ?? '').trim();
+    if (!answer) return;
+    setBusyId(id);
+    auto.answerLiveQuestion(id, answer).then(() => { setDrafts((p) => ({ ...p, [id]: '' })); refresh(); }).catch((e) => setError(errorText(e))).finally(() => setBusyId(null));
+  };
+  return (
+    <div className="panel" style={{ borderColor: YELLOW, marginBottom: 0 }}>
+      <div style={{ fontWeight: 700, color: YELLOW, marginBottom: 6 }}>Pergunta ao vivo do agente ({questions.length})</div>
+      <div style={stack}>
+        {questions.map((q) => (
+          <div key={q.id} style={{ padding: '0.5rem 0.6rem', borderRadius: 8, background: 'rgba(255,255,255,.03)', border: '1px solid var(--border)' }}>
+            <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>{q.question}</div>
+            {(q.company || q.job_title) && <div style={{ ...muted, fontSize: '0.76rem' }}>{[q.job_title, q.company].filter(Boolean).join(' · ')}</div>}
+            {q.options?.length > 0 && <div style={{ ...row, marginTop: 6 }}>{q.options.map((o) => <button key={o} type="button" className="btn btn-secondary" disabled={busyId === q.id} onClick={() => send(q.id, o)}>{o}</button>)}</div>}
+            <div style={{ ...row, marginTop: 6 }}>
+              <input style={{ ...input, flex: 1, minWidth: 160 }} placeholder="Digite a resposta…" value={drafts[q.id] ?? ''} onChange={(e) => setDrafts((p) => ({ ...p, [q.id]: e.target.value }))}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); send(q.id); } }} />
+              <button className="btn btn-primary" disabled={busyId === q.id || !(drafts[q.id] ?? '').trim()} onClick={() => send(q.id)}>Responder</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 const NeedsYouDetail = ({ action, onDone, novnc, setError }: { action: Action; onDone: () => void; novnc?: string; setError: (e: string) => void }) => {
   const act = (call: Promise<unknown>) => call.then(onDone).catch((e) => setError(errorText(e)));
   const url = action.status === 'needs_user' && action.error_code === 'external_manual' ? action.error_text?.match(/https?:\/\/\S+/)?.[0] : action.target_url;
@@ -511,6 +582,7 @@ const NeedsYouDetail = ({ action, onDone, novnc, setError }: { action: Action; o
               <button className="btn btn-secondary" onClick={() => act(auto.cancel(action.id))}>Desistir desta</button>
             </div>}
       </>}
+      <Timeline actionId={action.id} />
     </div>
   );
 };
@@ -563,14 +635,24 @@ const NeedsYouRow = ({ action, picked, onPick, onDone, novnc, setError }: { acti
 
 const NeedsYouTab = () => {
   const { data: items, error, refresh } = useLive<Action[]>(auto.needsUser, 15000);
-  const { data: status } = useLive<AutomationStatus>(auto.status, 60000);
+  const { data: status, refresh: refreshStatus } = useLive<AutomationStatus>(auto.status, 30000);
   const [params, setParams] = useSearchParams();
   const need = (NEEDS.some((n) => n.id === params.get('situacao')) ? params.get('situacao') : 'all') as Need | 'all';
   const [kind, setKind] = useState<'all' | string>('all');
   const [sort, setSort] = useState<'recent' | 'fit'>('recent');
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [actionError, setActionError] = useState('');
+  const [sessionBusy, setSessionBusy] = useState(false);
   if (!items) return error ? <Failure text={error} /> : <p style={muted}>Carregando…</p>;
+  const captchaItems = items.filter((a) => a.kind === 'apply' && (a.error_code === 'captcha' || /captcha|cloudflare|turnstile|hcaptcha|recaptcha|human/i.test(a.error_text || '')));
+  const captchaSessionActive = Boolean(status?.state.captcha_session_until && new Date(status.state.captcha_session_until) > new Date());
+  const toggleCaptchaSession = (start: boolean) => {
+    setSessionBusy(true);
+    (start ? auto.captchaSessionStart(60) : auto.captchaSessionStop())
+      .then(() => { refresh(); refreshStatus(); })
+      .catch((e) => setActionError(errorText(e)))
+      .finally(() => setSessionBusy(false));
+  };
   const setNeed = (n: Need | 'all') => {
     const next = new URLSearchParams(params);
     if (n === 'all') next.delete('situacao'); else next.set('situacao', n);
@@ -827,6 +909,7 @@ const HistoryItem = ({ action }: { action: Action }) => {
         {action.payload?.text && <p style={{ ...muted, whiteSpace: 'pre-wrap' }}>{action.payload.text}</p>}
         <Fields fields={action.result?.fields} />
         <Screenshots action={action} />
+        <Timeline actionId={action.id} />
       </div>}
     </div>
   );

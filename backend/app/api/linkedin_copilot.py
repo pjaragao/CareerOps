@@ -2,7 +2,7 @@ import io
 import json
 import zipfile
 from datetime import date, datetime
-from typing import List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from urllib.parse import quote
@@ -212,6 +212,7 @@ class EngagementIn(BaseModel):
     instruction: Optional[str] = None
     regenerate: bool = False
     angle: Optional[str] = None
+    post_meta: Optional[Dict[str, Any]] = None
 
 
 class EngagementUpdate(BaseModel):
@@ -234,7 +235,8 @@ async def engagement_queue():
 async def add_engagement(req: EngagementIn):
     try:
         return await Copilot.add_engagement(req.post_text, req.post_url, req.author_name, req.author_headline,
-                                            req.other_comments, req.instruction, req.regenerate, req.angle)
+                                            req.other_comments, req.instruction, req.regenerate, req.angle,
+                                            post_meta=req.post_meta)
     except RuntimeError as e:
         raise HTTPException(status_code=502, detail=str(e))
 

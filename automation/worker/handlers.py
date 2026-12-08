@@ -220,6 +220,8 @@ class Runner:
                 same = [p for p in candidates if verify.same_site(p.url, action.get("target_url") or "")]
                 shot_page = next((p for p in same if target_url and p.url == target_url), same[0] if same else page)
         shot = await self.artifact(shot_page, action["id"], "proof" if proof else "no-proof")
+        if not proof and action["lane"] == "ats" and not page.is_closed() and getattr(page, "url", "") not in ("", "about:blank"):
+            self.kept[action["id"]] = page   # keep open in case backend schedules a 5-min recheck (released by release_kept)
         await self.api.post(f"/automation/actions/{action['id']}/verify", {"proof": proof, "evidence": {**evidence, "screenshot": shot}})
 
     async def handle(self, action: dict) -> None:
@@ -288,9 +290,11 @@ class Runner:
         checked for a warning, so a checkpoint page never gets the extension started on it."""
         target, marker = run_url(action).split("#", 1)
         await page.wait_for_timeout(2500)
-        # only when the page itself changed its address: the extension also drops the marker once it has started (and a
-        # page reloaded by a click is the same address), and starting it twice must never happen
-        if marker not in page.url and page.url.split("#")[0] != target:
+        try:
+            started = await page.evaluate("() => Boolean(window.__careeropsManagedStarted)")
+        except PlaywrightError:
+            started = False
+        if not started and marker not in page.url:
             log.info("action %s: the page dropped its #fragment; putting it back", action["id"])
             await page.evaluate("m => { location.hash = m }", marker)
 

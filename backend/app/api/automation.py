@@ -699,12 +699,13 @@ class ClaudeResultIn(BaseModel):
     transcript: dict = {}
     usage: dict = {}                 # model and tokens of the run (token plan, phase 0)
     provider_error: bool = False     # usage limit / 5xx / quota: the breaker pauses all runs
+    confirmation_proof: Optional[dict] = None
 
 
 @router.post("/actions/{action_id}/claude-result", dependencies=[Depends(require_worker)])
 async def claude_result(action_id: int, req: ClaudeResultIn):
     return _found(Auto.claude_result(action_id, req.run_id, req.status, req.summary, req.questions, req.audit_flags, req.cost_usd,
-                                     req.transcript, req.usage, req.provider_error))
+                                     req.transcript, req.usage, req.provider_error, req.confirmation_proof))
 
 
 class SiteAccountIn(BaseModel):
@@ -884,6 +885,16 @@ async def bot_live_answer(question_id: int, req: LiveAnswerIn):
 @router.get("/bot/live-questions", dependencies=[Depends(require_bot)])
 async def bot_live_questions():
     return {"items": Auto.open_live_questions()}
+
+
+@router.get("/live-questions", dependencies=[Depends(require_decider)])
+async def ui_live_questions():
+    return {"items": Auto.open_live_questions()}
+
+
+@router.post("/live-questions/{question_id}/answer", dependencies=[Depends(require_decider)])
+async def ui_live_answer(question_id: int, req: LiveAnswerIn):
+    return _found(Auto.answer_live(question_id, req.answer))
 
 
 # ── Lolo (WhatsApp) ──────────────────────────────────────────────────────

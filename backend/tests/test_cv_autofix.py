@@ -63,3 +63,17 @@ def test_a_month_range_is_never_doubled_and_dashes_are_plain():
     cv = "# Paulo\n## Experience\n**Data & AI Engineer** | Feb 2026 - Present\n**Old** | Feb Feb 2026 – Present\n[Portfolio: x](https://x)"
     out = autofix(cv, base="**Data** | Feb 2026 – Present")
     assert "Feb Feb" not in out and "–" not in out and out.count("Feb 2026 - Present") == 2
+
+
+def test_portuguese_nouns_and_existing_portfolio_link_stay_intact():
+    cv = (
+        "# Paulo\n"
+        "Florianopolis, SC | +55 48 99999-0000 | p@x.com | [Portfolio](https://port.example/case)\n"
+        "## Experiência Profissional\n"
+        "- Modelo preditivo em produção\n"
+        "- Projeto executivo de saneamento\n"
+    )
+    out = autofix(cv, personal={"location": "Florianópolis, SC", "phone": "+55 48 99999-0000", "email": "p@x.com"})
+    assert "- Modelo preditivo" in out and "- Modela " not in out
+    assert "- Projeto executivo" in out and "- Projeta " not in out
+    assert "[Portf" in out and "https://port.example/case" in out
