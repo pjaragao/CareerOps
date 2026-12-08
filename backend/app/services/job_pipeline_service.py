@@ -109,25 +109,27 @@ class JobPipelineService:
         jobs_cfg = automation_config().get("jobs") or {}
         lang = "pt" if get_job_lang(job) == "Portuguese" else "en"
         try:
-            if not job.get("resume_markdown"):
+            existing_resume = (job.get("resume_markdown") or "").strip()
+            if not existing_resume or existing_resume.startswith("Error:"):
                 # token plan, phase 3: a job of a known family takes the CV already approved for that family and language
                 arch = archetype_of(job.get("job_title") or "") if jobs_cfg.get("cv_archetypes", True) else None
                 cached = TextCache.get(text_key("cv", arch, lang)) if arch else None
-                if cached:
+                if cached and not cached.lstrip().startswith("Error:"):
                     JobService.update_job_ai_content(job_id, "resume", cached)
                     made.append("resume_archetype")
                 elif (await generate_resume(job_id, ActionOptions())).get("content"):
                     made.append("resume")
-            if not job.get("cover_letter"):
+            existing_cover = (job.get("cover_letter") or "").strip()
+            if not existing_cover or existing_cover.startswith("Error:"):
                 # one letter per company, role title, and language
                 key = text_key("cover", job.get("company") or "", job.get("job_title") or "", lang) if job.get("company") else ""
                 cached = TextCache.get(key) if key and jobs_cfg.get("cover_cache", True) else None
-                if cached:
+                if cached and not cached.lstrip().startswith("Error:"):
                     JobService.update_job_ai_content(job_id, "cover", cached)
                     made.append("cover_cached")
                 else:
                     letter = (await generate_cover_letter(job_id, ActionOptions())).get("content")
-                    if letter:
+                    if letter and not letter.lstrip().startswith("Error:"):
                         made.append("cover")
                         if key:
                             TextCache.put(key, "cover", letter)

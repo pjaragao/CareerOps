@@ -74,9 +74,15 @@ const JobDetail: React.FC<JobDetailProps> = ({ job: initialJob, onClose, initial
     busy(id, true);
     setNotice(null);
     try {
-      if (id === 'resume') await jobService.generateResume(job.id, { tone, orientation });
-      else if (id === 'cover') await jobService.generateCoverLetter(job.id, { tone, orientation });
-      else await jobService.outreach(job.id, 'dm', { tone, orientation });
+      const res = id === 'resume'
+        ? await jobService.generateResume(job.id, { tone, orientation })
+        : id === 'cover'
+          ? await jobService.generateCoverLetter(job.id, { tone, orientation })
+          : await jobService.outreach(job.id, 'dm', { tone, orientation });
+      if (!res?.content) {
+        setNotice({ text: res?.error || 'Não foi possível gerar o documento (verifique o provedor de IA).', ok: false });
+        return;
+      }
       await refresh();
       setTab('docs');
       setOpen(prev => ({ ...prev, [id]: true }));

@@ -62,9 +62,14 @@ async def generate_resume(job_id: int, options: ActionOptions):
         }
     )
     
-    result = response.get("resume_markdown", "")
-    if result:
-        JobService.update_job_ai_content(job_id, 'resume', result)
+    if not isinstance(response, dict):
+        return {"content": "", "error": "Resposta inválida do provedor de IA"}
+    if response.get("error"):
+        return {"content": "", "error": str(response["error"])}
+    result = (response.get("resume_markdown") or "").strip()
+    if not result or result.startswith("Error:"):
+        return {"content": "", "error": result or "O provedor não retornou o currículo"}
+    JobService.update_job_ai_content(job_id, 'resume', result)
     return {"content": result}
 
 @router.post("/{job_id}/generate-cover-letter")
@@ -94,12 +99,14 @@ async def generate_cover_letter(job_id: int, options: ActionOptions):
     )
     
     # Cleanup
+    cleaned = ""
     if result:
-        result = re.sub(r'```markdown\n', '', result)
-        result = re.sub(r'```', '', result)
-        result = result.strip()
-        JobService.update_job_ai_content(job_id, 'cover', result)
-    return {"content": result}
+        cleaned = re.sub(r'```markdown\n', '', str(result))
+        cleaned = re.sub(r'```', '', cleaned).strip()
+    if not cleaned or cleaned.startswith("Error:"):
+        return {"content": "", "error": cleaned or "Não foi possível gerar a carta"}
+    JobService.update_job_ai_content(job_id, 'cover', cleaned)
+    return {"content": cleaned}
 
 @router.post("/{job_id}/chat")
 async def chat_with_job(job_id: int, options: ActionOptions):
@@ -154,9 +161,12 @@ async def generate_outreach(job_id: int, type: str = "dm", options: ActionOption
         },
         response_format="text"
     )
-    if result and type == "dm":
-        JobService.update_job_ai_content(job_id, 'dm', result)
-    return {"content": result}
+    cleaned = str(result or "").strip()
+    if not cleaned or cleaned.startswith("Error:"):
+        return {"content": "", "error": cleaned or "Não foi possível gerar a mensagem"}
+    if type == "dm":
+        JobService.update_job_ai_content(job_id, 'dm', cleaned)
+    return {"content": cleaned}
 
 @router.post("/{job_id}/download-pdf")
 async def download_pdf(job_id: int, data: Dict[str, str]):

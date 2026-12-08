@@ -176,11 +176,15 @@ class TextCache:
     @staticmethod
     def get(key: str) -> Optional[str]:
         rows = _rows("SELECT text FROM public.automation_text_cache WHERE cache_key = %s", (key,))
-        return rows[0]["text"] if rows else None
+        text = rows[0]["text"] if rows else None
+        if text and text.lstrip().startswith("Error:"):
+            return None
+        return text
 
     @staticmethod
     def put(key: str, kind: str, text: str) -> None:
-        if not key or not (text or "").strip():
+        cleaned = (text or "").strip()
+        if not key or not cleaned or cleaned.startswith("Error:"):
             return
         _rows("""INSERT INTO public.automation_text_cache (cache_key, kind, text) VALUES (%s, %s, %s)
                  ON CONFLICT (cache_key) DO UPDATE SET text = EXCLUDED.text, created_at = NOW()""", (key, kind[:40], text))

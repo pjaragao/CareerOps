@@ -241,3 +241,35 @@ def test_novnc_url_appends_autoconnect_and_resize_without_duplication():
     assert novnc_connect_url("https://host.ts.net:6083/vnc.html") == "https://host.ts.net:6083/vnc.html?autoconnect=true&resize=scale"
     assert novnc_connect_url("http://127.0.0.1:6080/vnc.html?autoconnect=false") == "http://127.0.0.1:6080/vnc.html?autoconnect=false&resize=scale"
     assert novnc_connect_url("") == ""
+
+
+def test_claude_oauth_expiration_falls_back_to_agy_and_errors_are_never_cached(db, add_job, monkeypatch):
+    from app.api import actions
+    from app.services import ai_service
+    from app.services.site_service import TextCache
+
+    class FakeAgy:
+        def generate_text(self, prompt, model=None, temperature=0.7):
+            return "AGY fallback output"
+
+    provider = ai_service.ClaudeShimProvider("tok", "http://127.0.0.1:1/v1", FakeAgy())
+    monkeypatch.setattr(
+        ai_service.OpenAICompatibleProvider,
+        "generate_text",
+        lambda self, prompt, model=None, temperature=0.7: "Error: Error code: 502 - claude: claude error: Failed to authenticate: OAuth session expired",
+    )
+    assert provider.generate_text("hello") == "AGY fallback output"
+
+    TextCache.put("cover:acme:role:en", "cover", "Error: Error code: 502 - OAuth session expired")
+    assert TextCache.get("cover:acme:role:en") is None
+
+    job = add_job(resume=None, cover=None)
+    monkeypatch.setattr(
+        actions.SkillService,
+        "run_skill",
+        staticmethod(lambda *a, **k: asyncio.sleep(0, "Error: Error code: 502 - claude error")),
+    )
+    res = asyncio.run(actions.generate_cover_letter(job["id"], actions.ActionOptions()))
+    assert res["content"] == "" and res["error"].startswith("Error:")
+    saved = _one("SELECT cover_letter FROM public.job_listings WHERE id = %s", (job["id"],))["cover_letter"]
+    assert saved is None

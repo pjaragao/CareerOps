@@ -100,11 +100,11 @@ export const jobService = {
     return response.data;
   },
   generateResume: async (id: number, options?: AIOptions) => {
-    const response = await api.post<{ content: string }>(`/jobs/${id}/generate-resume`, options);
+    const response = await api.post<{ content: string; error?: string }>(`/jobs/${id}/generate-resume`, options);
     return response.data;
   },
   generateCoverLetter: async (id: number, options?: AIOptions) => {
-    const response = await api.post<{ content: string }>(`/jobs/${id}/generate-cover-letter`, options);
+    const response = await api.post<{ content: string; error?: string }>(`/jobs/${id}/generate-cover-letter`, options);
     return response.data;
   },
   chat: async (id: number, message: string, options?: AIOptions) => {
@@ -112,7 +112,7 @@ export const jobService = {
     return response.data;
   },
   outreach: async (id: number, type: 'dm' | 'email', options?: AIOptions) => {
-    const response = await api.post<{ content: string }>(`/jobs/${id}/outreach?type=${type}`, options);
+    const response = await api.post<{ content: string; error?: string }>(`/jobs/${id}/outreach?type=${type}`, options);
     return response.data;
   },
   prepareAutoApply: async (id: number, options?: AIOptions & { regenerate?: boolean }) => {

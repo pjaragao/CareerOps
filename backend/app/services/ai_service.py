@@ -220,10 +220,11 @@ class ClaudeShimProvider(AgyShimProvider):
         text = OpenAICompatibleProvider.generate_text(self, prompt, model=self.MODEL, temperature=temperature)
         if not text.startswith("Error:"):
             return text
-        # 2026-11-17: documents are written by Sonnet medium only. When it is out (session limit), the document waits for
-        # the next tick instead of being written by another model; CLAUDE_SHIM_FALLBACK=agy brings the old fallback back
-        if os.getenv("CLAUDE_SHIM_FALLBACK", "").lower() == "agy":
-            logging.getLogger("ai").warning("Claude shim failed, falling back to AGY: %s", text[:160])
+        auth_expired = bool(re.search(r"oauth|failed to authenticate|not logged in|authentication_error|\b401\b", text, re.I))
+        # Fall back to AGY automatically when explicitly requested OR when Claude CLI OAuth expired
+        if os.getenv("CLAUDE_SHIM_FALLBACK", "").lower() == "agy" or auth_expired:
+            why = "OAuth expired (run 'claude auth login' on host)" if auth_expired else "shim failed"
+            logging.getLogger("ai").warning("Claude %s, falling back to AGY: %s", why, text[:160])
             return self.agy.generate_text(prompt, temperature=temperature)
         logging.getLogger("ai").warning("Claude shim failed, the document waits for Sonnet: %s", text[:160])
         return text
