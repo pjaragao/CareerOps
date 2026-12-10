@@ -1,0 +1,145 @@
+# Hermes do CareerOps — AGENTE (2026-12-09): preenche formulários de empresa e Easy Apply pelo runner (POST /v1/runs),
+# com as ferramentas da bridge (172.26.0.1:18933). Poucas execuções por dia; os textos vão para o careerops-ai.
+# Fonte versionada: linkedin_resume/hermes/config.agent.yaml; cópia viva em hermes/agent-data/config.yaml (setup.sh).
+model:
+  default: deepseek/deepseek-v4.1-flash-1017
+  provider: nous
+  max_tokens: 8192
+
+fallback_providers:
+  - provider: openrouter
+    model: nvidia/nemotron-3-ultra-550b-a55b:free
+  - provider: nous
+    model: upstage/solar-mini4:free
+
+agent:
+  max_turns: 60          # um formulário de empresa leva 20-50 passos do navegador
+  api_max_retries: 1
+  reasoning_effort: none
+  verbose: false
+  # cada pedido abre uma sessão nova: não guardar agentes parados (padrão 128 por 1 h encheu 1 GB no Lolo)
+  agent_cache:
+    max_size: 6
+    idle_ttl_secs: 120
+    protect_recent: 2
+
+max_live_sessions: 8
+
+memory:
+  memory_enabled: false
+  user_profile_enabled: false
+
+sessions:
+  auto_prune: true
+  retention_days: 14
+  vacuum_after_prune: true
+  min_vacuum_interval_days: 7
+
+auxiliary:
+  title_generation:
+    enabled: false
+  compression:
+    provider: nous
+    model: upstage/solar-mini4:free
+    reasoning_effort: low
+
+compression:
+  enabled: true
+  threshold: 0.30
+  target_ratio: 0.2
+  protect_last_n: 6
+  protect_first_n: 2
+
+# só a API; as ferramentas são as da bridge do CareerOps
+platform_toolsets:
+  api_server:
+    - careerops_browser
+    - careerops_linkedin
+    - careerops
+    - careerops_li
+    - careerops_browser2
+    - careerops2
+    - careerops_browser3
+    - careerops3
+    - careerops_browser4
+    - careerops4
+
+group_sessions_per_user: false
+streaming:
+  enabled: false
+stt:
+  enabled: false
+telemetry:
+  shared_metrics:
+    enabled: false
+updates:
+  pre_update_backup: false
+tools:
+  tool_search:
+    enabled: "off"
+timezone: America/Sao_Paulo
+
+mcp_servers:
+  careerops_browser:
+    url: http://172.26.0.1:18933/browser/mcp
+    headers:
+      Authorization: Bearer ${CAREEROPS_BRIDGE_TOKEN}
+    timeout: 300
+    connect_timeout: 20
+  # LinkedIn's browser (2026-11-17): Hermes finishes LinkedIn Easy Apply forms; refused outside a LinkedIn application
+  careerops_linkedin:
+    url: http://172.26.0.1:18933/linkedin/mcp
+    headers:
+      Authorization: Bearer ${CAREEROPS_BRIDGE_TOKEN}
+    timeout: 300
+    connect_timeout: 20
+  # the second company-site agent, in parallel (2026-11-17): its own browser context and careerops task
+  careerops_browser2:
+    url: http://172.26.0.1:18933/browser2/mcp
+    headers:
+      Authorization: Bearer ${CAREEROPS_BRIDGE_TOKEN}
+    timeout: 300
+    connect_timeout: 20
+  careerops2:
+    url: http://172.26.0.1:18933/careerops2/mcp
+    headers:
+      Authorization: Bearer ${CAREEROPS_BRIDGE_TOKEN}
+    timeout: 720
+    connect_timeout: 20
+  careerops_browser3:   # company-site agent 3 (2026-11-19: 4 in parallel)
+    url: http://172.26.0.1:18933/browser3/mcp
+    headers:
+      Authorization: Bearer ${CAREEROPS_BRIDGE_TOKEN}
+    timeout: 300
+    connect_timeout: 20
+  careerops3:
+    url: http://172.26.0.1:18933/careerops3/mcp
+    headers:
+      Authorization: Bearer ${CAREEROPS_BRIDGE_TOKEN}
+    timeout: 720
+    connect_timeout: 20
+  careerops_browser4:   # company-site agent 4 (2026-11-19: 4 in parallel)
+    url: http://172.26.0.1:18933/browser4/mcp
+    headers:
+      Authorization: Bearer ${CAREEROPS_BRIDGE_TOKEN}
+    timeout: 300
+    connect_timeout: 20
+  careerops4:
+    url: http://172.26.0.1:18933/careerops4/mcp
+    headers:
+      Authorization: Bearer ${CAREEROPS_BRIDGE_TOKEN}
+    timeout: 720
+    connect_timeout: 20
+  # careerops tools for the LinkedIn task (the two lanes run in parallel, each with its own task context)
+  careerops_li:
+    url: http://172.26.0.1:18933/careerops-linkedin/mcp
+    headers:
+      Authorization: Bearer ${CAREEROPS_BRIDGE_TOKEN}
+    timeout: 720
+    connect_timeout: 20
+  careerops:
+    url: http://172.26.0.1:18933/careerops/mcp
+    headers:
+      Authorization: Bearer ${CAREEROPS_BRIDGE_TOKEN}
+    timeout: 720   # ask_candidate waits up to 10 min for your WhatsApp answer
+    connect_timeout: 20

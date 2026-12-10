@@ -76,3 +76,7 @@ supabase/volumes/
 config/settings.json
 .kilo/
 .agents/
+
+# Hermes do CareerOps: dados vivos e segredos
+hermes/data/
+hermes/agent-data/

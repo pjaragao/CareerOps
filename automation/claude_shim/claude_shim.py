@@ -30,8 +30,11 @@ EFFORTS = ("low", "medium", "high", "xhigh", "max")
 _slots = threading.Semaphore(int(os.environ.get("CLAUDE_SHIM_PARALLEL", "3")))
 
 
-# Model "hermes" (2026-11-17): the text goes to Lolo's Hermes (a free Nous model), through its API on this host. Its
-# address and key come from the CareerOps runner's env (the same file the apply runner reads), so nothing is copied.
+# Model "hermes" (2026-11-17): the text goes to a Hermes (Nous Portal models) through its API on this host. Its address
+# and key come from the CareerOps runner's env (the same file the apply runner reads), so nothing is copied.
+# 2026-12-09: CareerOps has its own Hermes (linkedin_resume/hermes): CAREEROPS_AI_URL/KEY is the text one (careerops-ai,
+# no tools: ~700 tokens of overhead a call, ~11k on Lolo with its persona and the browser tools); CAREEROPS_HERMES_URL/KEY
+# stays the apply agent (careerops-agent). Without CAREEROPS_AI_*, texts go to CAREEROPS_HERMES_* as before.
 HERMES_ENV = os.path.expanduser(os.environ.get("CAREEROPS_RUNNER_ENV", "~/.config/careerops/runner.env"))
 HERMES_TIMEOUT = int(os.environ.get("HERMES_SHIM_TIMEOUT", "300"))
 _hermes_slots = threading.Semaphore(int(os.environ.get("HERMES_SHIM_PARALLEL", "4")))
@@ -50,6 +53,13 @@ def _hermes_env() -> dict:
     except OSError:
         pass
     return out
+
+
+def _text_endpoint(env: dict) -> tuple:
+    """(url, key) of the Hermes that answers texts, vision and CAPTCHA questions."""
+    if env.get("CAREEROPS_AI_URL") and env.get("CAREEROPS_AI_KEY"):
+        return env["CAREEROPS_AI_URL"], env["CAREEROPS_AI_KEY"]
+    return env.get("CAREEROPS_HERMES_URL"), env.get("CAREEROPS_HERMES_KEY")
 
 
 def _hermes_nonce() -> str:
@@ -82,9 +92,9 @@ def _hermes_post(url: str, key: str, body: dict) -> dict:
 def run_hermes(prompt: str) -> str:
     import urllib.request
     env = _hermes_env()
-    url, key = env.get("CAREEROPS_HERMES_URL"), env.get("CAREEROPS_HERMES_KEY")
+    url, key = _text_endpoint(env)
     if not url or not key:
-        raise RuntimeError("Hermes not configured (CAREEROPS_HERMES_URL/KEY in the runner env)")
+        raise RuntimeError("Hermes not configured (CAREEROPS_AI_URL/KEY in the runner env)")
     body = {"model": "hermes-agent", "messages": [{"role": "system", "content": HERMES_RULES},
                                                   {"role": "user", "content": prompt + _hermes_nonce()}],
             "stream": False, "model_options": {"reasoning_effort": "low"}}
@@ -96,8 +106,9 @@ def run_hermes(prompt: str) -> str:
 
 
 # Model "hermes-vision" (2026-11-19): the CAPTCHA solver's image questions. The messages go as they are (with the image)
-# to Lolo's API, pinned to a free Nous model that sees images; nothing is flattened to text.
-VISION_MODEL = os.environ.get("HERMES_VISION_MODEL", "tencent/hy4-flash:free")
+# to the text Hermes, pinned to a Nous model that sees images; nothing is flattened to text. (2026-12-09: Hy4 Flash left
+# the free tier, 404; GLM 5.3 Flash already reads the CAPTCHA screenshots.)
+VISION_MODEL = os.environ.get("HERMES_VISION_MODEL", "z-ai/glm-5.3-flash")
 VISION_PROVIDER = os.environ.get("HERMES_VISION_PROVIDER", "nous")
 
 
@@ -146,9 +157,9 @@ def run_hermes_vision(messages: list) -> str:
     local = run_local_vision([m for m in (messages or []) if isinstance(m, dict)], env)
     if local:
         return local
-    url, key = env.get("CAREEROPS_HERMES_URL"), env.get("CAREEROPS_HERMES_KEY")
+    url, key = _text_endpoint(env)
     if not url or not key:
-        raise RuntimeError("Hermes not configured (CAREEROPS_HERMES_URL/KEY in the runner env)")
+        raise RuntimeError("Hermes not configured (CAREEROPS_AI_URL/KEY in the runner env)")
     rules = HERMES_RULES + " You can see the image in the message."
     msgs = [{"role": "system", "content": rules}] + [m for m in (messages or []) if isinstance(m, dict)]
     body = {"model": VISION_MODEL, "provider": VISION_PROVIDER, "messages": msgs, "stream": False,
@@ -199,8 +210,9 @@ def run_captcha_reason(messages: list, kind: str = "other") -> str:
         # jumping elephant as "calm" on Rivian; Argon passed Bowman's grids). CAREEROPS_CAPTCHA_NOUS_MODEL_GRID overrides.
         nous_model = env.get("CAREEROPS_CAPTCHA_NOUS_MODEL_GRID") or CAPTCHA_NOUS_MODEL
         nous_effort = env.get("CAREEROPS_CAPTCHA_NOUS_EFFORT_GRID") or "medium"
-    if env.get("CAREEROPS_HERMES_URL") and env.get("CAREEROPS_HERMES_KEY") and nous_model.lower() != "off":
-        routes.append(("nous", env["CAREEROPS_HERMES_URL"].rstrip("/") + "/v1", env["CAREEROPS_HERMES_KEY"], nous_model))
+    text_url, text_key = _text_endpoint(env)
+    if text_url and text_key and nous_model.lower() != "off":
+        routes.append(("nous", text_url.rstrip("/") + "/v1", text_key, nous_model))
     if env.get("CAREEROPS_CAPTCHA_REASON_URL"):
         routes.append(("reason", env["CAREEROPS_CAPTCHA_REASON_URL"], env.get("CAREEROPS_CAPTCHA_REASON_KEY") or "",
                        env.get("CAREEROPS_CAPTCHA_REASON_MODEL") or "default"))

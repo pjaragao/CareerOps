@@ -409,7 +409,7 @@ class CaptchaVisionIn(BaseModel):
 
 @router.post("/captcha/vision", dependencies=[Depends(require_worker)])
 def captcha_vision(req: CaptchaVisionIn):
-    """The CAPTCHA solver's image question (worker/captcha_solver.py), answered by Lolo's vision model through the host
+    """The CAPTCHA solver's image question (worker/captcha_solver.py), answered by the CareerOps Hermes's vision model through the host
     shim (model "hermes-vision"): the worker holds no AI key. {"cells": [1-based numbers]} or {"error"}."""
     from app.services.captcha_vision import ask_cells
     return ask_cells(req.image_b64, req.instruction, req.cells)
@@ -680,7 +680,7 @@ async def artifact(action_id: int, name: str):
 
 class ClaudeClaimIn(BaseModel):
     runner: str = Field("claude-runner", max_length=100)
-    hermes: bool = False   # the runner can run Lolo's Hermes (free): it may claim company forms while Claude is paused
+    hermes: bool = False   # the runner can run the CareerOps Hermes agent: it may claim company forms while Claude is paused
     lanes: Optional[List[str]] = Field(None, max_length=5)   # one runner per lane, in parallel (2026-11-17)
 
 

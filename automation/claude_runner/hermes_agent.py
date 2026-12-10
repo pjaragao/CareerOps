@@ -1,10 +1,11 @@
-"""The apply agent on Lolo's Hermes (2026-11-16): Lolo's own agent, on the free Nous model it is configured with, works one
+"""The apply agent on CareerOps's own Hermes (careerops-agent, linkedin_resume/hermes; Lolo's Hermes until 2026-12-09), on the
+Nous model it is configured with, works one
 escalated form through the bridge (mcp_bridge.py). The runner keeps everything else: it claims the action, opens it on the
 bridge, reads the bridge's log of every call (with full arguments) for the audit, and falls back to the Claude chain when
 Hermes does not finish.
 
-Hermes's API server (POST /v1/runs) runs only the bridge's MCP tools on Lolo's `api_server` platform; WhatsApp, cron and
-CLI keep `no_mcp`, so the Lolo you talk to never sees the browser."""
+Hermes's API server (POST /v1/runs) runs only the bridge's MCP tools on its `api_server` platform. Lolo (WhatsApp) no longer
+takes part: it only hears from CareerOps when you are needed (ask_candidate, notices)."""
 from __future__ import annotations
 
 import json
@@ -81,9 +82,11 @@ def slot_of(action: dict, env: dict) -> str:
 
 
 # The apply subagent's model (2026-11-19, user: "a parte de apply num subagent com o modelo free da Nous hy4 flash"):
-# every apply run asks Lolo for it, while Lolo's own default model (WhatsApp, cron) stays as configured there.
-# CAREEROPS_HERMES_MODEL=default gives the runs Lolo's default back.
-APPLY_MODEL = "tencent/hy4-flash:free"
+# every apply run asks the agent for it, while the agent's own default model stays as configured there.
+# CAREEROPS_HERMES_MODEL=default gives the runs the agent's default back.
+# 2026-12-09: Hy4 Flash left the free tier (404) and the agent is CareerOps's own Hermes now: the runs take its configured
+# model and fallbacks (careerops-agent: DeepSeek V4.1 Flash) unless CAREEROPS_HERMES_MODEL names another.
+APPLY_MODEL = "default"
 APPLY_PROVIDER = "nous"
 
 

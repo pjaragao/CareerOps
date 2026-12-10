@@ -1,5 +1,5 @@
 """CAPTCHA image questions (2026-11-19): the worker's solver sends a numbered grid and "which cells hold X?"; this asks
-Lolo's vision model (the free Nous model) through the host shim, model "hermes-vision", and returns the cell numbers."""
+the CareerOps text Hermes's vision model (a Nous model) through the host shim, model "hermes-vision", and returns the cell numbers."""
 from __future__ import annotations
 
 import json

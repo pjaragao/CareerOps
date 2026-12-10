@@ -153,6 +153,18 @@ def _triage_candidate_digest(resume_text: Optional[str], max_chars: int = 1200) 
     return "\n".join(picked)[:max_chars]
 
 
+# Early-career postings (internship, PhD, trainee, apprenticeship...) never fit an ~18-year profile: in 30 days of triage
+# (2026-12-09) none of 46 scored above 59. They enter already discarded, with no AI reading. jobs.title_skip: false turns it off.
+EARLY_CAREER = re.compile(r"\bintern(ship)?s?\b|praktik|est[aá]gi|\btrainee|post-?doc|p[oó]s-?doc|posdoc|\bph\.?d\b|doctoral|"
+                          r"working student|werkstudent|apprentic|aprendiz|graduate (program|scheme|programme)|new grad|"
+                          r"\bstudent\b|v\.i\.e\.|alternance|stagiaire", re.I)
+EARLY_CAREER_REASON = "Vaga de início de carreira (estágio, PhD, trainee): filtro automático, sem leitura da IA"
+
+
+def early_career(title: Optional[str]) -> bool:
+    return bool(title) and bool((config().get("jobs") or {}).get("title_skip", True)) and bool(EARLY_CAREER.search(title))
+
+
 class JobSearchService:
     @staticmethod
     def catalog() -> dict:
@@ -267,6 +279,7 @@ class JobSearchService:
             if not job_id or not (j.get("description") or "").strip():
                 continue
             off = not place_ok(j.get("location"), mode)
+            early = not off and early_career(j.get("title"))
             key = job_key(j.get("company"), j.get("title")) if (j.get("company") and j.get("title")) else ""
             twin = have.get(key) if key and not off else None
             if twin:   # the same job in another place: kept as discarded, so it neither reaches the triage nor comes back
@@ -285,7 +298,9 @@ class JobSearchService:
                 ON CONFLICT DO NOTHING RETURNING id""",
                        (job_id, f"https://www.linkedin.com/jobs/view/{job_id}/", j.get("title") or "", j.get("company") or "", j.get("location") or "",
                         j["description"], bool(j.get("easy_apply")), parse_posted(j.get("posted")), search_slug,
-                        0 if off else None, f"{PLACE_REASON} da busca: {j.get('location')}" if off else None, "discarded" if off else None))
+                        0 if (off or early) else None,
+                        f"{PLACE_REASON} da busca: {j.get('location')}" if off else (EARLY_CAREER_REASON if early else None),
+                        "discarded" if (off or early) else None))
             added += bool(row)
             if row and key and not off:
                 have[key] = row["id"]

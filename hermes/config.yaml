@@ -1,0 +1,73 @@
+# Hermes do CareerOps — TEXTO (2026-12-09): o motor de IA dos textos do CareerOps (triagem, elegibilidade, comentários,
+# mensagens, e-mails, visão do CAPTCHA), fora do Lolo. Sem ferramentas, persona, memória ou skills: ~700 tokens de
+# sobrecarga por pedido (eram ~11 mil no Lolo). O agente de formulários é o careerops-agent (config.agent.yaml).
+# Fonte versionada: linkedin_resume/hermes/config.yaml; cópia viva em hermes/data/config.yaml (setup.sh).
+model:
+  default: deepseek/deepseek-v4.1-flash-1017
+  provider: nous
+  max_tokens: 8192
+
+fallback_providers:
+  - provider: openrouter
+    model: nvidia/nemotron-3-ultra-550b-a55b:free
+  - provider: nous
+    model: upstage/solar-mini4:free
+
+agent:
+  max_turns: 4           # texto: uma resposta, sem ferramentas
+  api_max_retries: 1
+  reasoning_effort: none
+  verbose: false
+  # cada pedido abre uma sessão nova: não guardar agentes parados (padrão 128 por 1 h encheu 1 GB no Lolo)
+  agent_cache:
+    max_size: 6
+    idle_ttl_secs: 120
+    protect_recent: 2
+
+max_live_sessions: 8
+
+memory:
+  memory_enabled: false
+  user_profile_enabled: false
+
+sessions:
+  auto_prune: true
+  retention_days: 14
+  vacuum_after_prune: true
+  min_vacuum_interval_days: 7
+
+auxiliary:
+  title_generation:
+    enabled: false
+  compression:
+    provider: nous
+    model: upstage/solar-mini4:free
+    reasoning_effort: low
+
+compression:
+  enabled: true
+  threshold: 0.30
+  target_ratio: 0.2
+  protect_last_n: 6
+  protect_first_n: 2
+
+# só a API, sem ferramentas
+platform_toolsets:
+  api_server:
+    - no_mcp
+
+group_sessions_per_user: false
+streaming:
+  enabled: false
+stt:
+  enabled: false
+telemetry:
+  shared_metrics:
+    enabled: false
+updates:
+  pre_update_backup: false
+tools:
+  tool_search:
+    enabled: "off"
+timezone: America/Sao_Paulo
+

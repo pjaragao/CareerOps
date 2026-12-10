@@ -287,8 +287,8 @@ def test_the_runner_slot_picks_its_browser_and_tool_names():
     assert run.mcp_port("ats", {"CAREEROPS_RUNNER_SLOT": "2"}) == 8933 and run.mcp_port("ats", {}) == 8932
 
 
-def test_apply_runs_ask_lolo_for_the_free_hy4_flash_model():
-    assert hermes_agent.model_fields({}) == {"model": "tencent/hy4-flash:free", "provider": "nous"}
+def test_apply_runs_take_the_agents_own_model_unless_one_is_named():
+    assert hermes_agent.model_fields({}) == {}
     assert hermes_agent.model_fields({"CAREEROPS_HERMES_MODEL": "x/y:free", "CAREEROPS_HERMES_PROVIDER": "openrouter"}) == \
         {"model": "x/y:free", "provider": "openrouter"}
     assert hermes_agent.model_fields({"CAREEROPS_HERMES_MODEL": "default"}) == {}

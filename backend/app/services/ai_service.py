@@ -231,7 +231,8 @@ class ClaudeShimProvider(AgyShimProvider):
 
 
 class HermesProvider(AgyShimProvider):
-    """Lolo's Hermes (a free Nous model) through the host shim (claude_shim.py forwards model "hermes" to Lolo's API):
+    """CareerOps's own text Hermes (careerops-ai, Nous models; linkedin_resume/hermes) through the host shim (claude_shim.py
+    forwards model "hermes" to CAREEROPS_AI_URL; it was Lolo's API until 2026-12-09):
     one call, no model chain. Chosen per kind of work in the Automation dashboard (automation_state.ai_engine)."""
     MODEL = "hermes"
 
@@ -240,7 +241,7 @@ class HermesProvider(AgyShimProvider):
                                           os.getenv("CLAUDE_SHIM_URL", "http://172.26.0.1:8788/v1"), self.MODEL)
 
     def list_models(self) -> List[Dict[str, Any]]:
-        return [{"id": self.MODEL, "name": "Hermes (Lolo)"}]
+        return [{"id": self.MODEL, "name": "Hermes (CareerOps)"}]
 
     def generate_text(self, prompt: str, model: Optional[str] = None, temperature: float = 0.7) -> str:
         return OpenAICompatibleProvider.generate_text(self, prompt, model=self.MODEL, temperature=temperature)

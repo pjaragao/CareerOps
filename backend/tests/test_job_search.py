@@ -117,6 +117,22 @@ def test_an_ad_off_the_place_enters_discarded(db, sql):
     assert row["triage_score"] == 0 and row["triage_outcome"] == "discarded" and "Toronto" in row["triage_reason"]
 
 
+@pytest.mark.parametrize("title, early", [
+    ("Summer Internship - Finance", True), ("Estágio em Dados", True), ("PhD Student, Machine Learning", True),
+    ("Werkstudent FP&A", True), ("Postdoctoral Researcher", True), ("Graduate Programme 2027", True),
+    ("Senior FP&A Manager", False), ("Forward Deployed Engineer", False), ("Internal Audit Lead", False),
+    ("International Finance Director", False)])
+def test_early_career_titles(title, early):
+    assert job_search_service.early_career(title) is early
+
+
+def test_an_internship_enters_discarded_without_reading(db, sql):
+    Search.ensure_seeds()
+    Search.add_discovered([job(linkedin_job_id="11", title="Finance Internship 2027")], None)
+    row = sql("SELECT triage_score, triage_outcome, triage_reason FROM public.job_listings WHERE linkedin_job_id = '11'")[0]
+    assert row["triage_score"] == 0 and row["triage_outcome"] == "discarded" and "início de carreira" in row["triage_reason"]
+
+
 def test_a_disabled_search_is_left_out(db, sql):
     Search.ensure_seeds()
     sql("UPDATE public.job_searches SET enabled = FALSE WHERE slug = 'financas:remoto-br'")
