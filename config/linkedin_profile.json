@@ -1,11 +1,11 @@
 {
   "en": {
-    "headline": "Data, Financial Modeling & AI | Forecasting, Valuation & Analytics | Python · SQL · PostgreSQL | ex-CFO · 15+ yrs Infrastructure Finance | Open to EU/US relocation · Remote",
-    "about": "I turn operational and financial data into models people make decisions with — and, increasingly, into AI systems that run on top of them.\n\n15+ years in infrastructure and finance, the last three as CFO: DCF feasibility and tariff models for water and wastewater concessions, pricing for ~90 tenders a year, and budgets, KPIs and BI with a 5-person finance team. Today I build the data and AI side myself:\n• Forecasting & statistics — an election-night projection model for Brazil's 2026 runoff: a Bayesian hierarchical model on official data, with uncertainty calibrated by replaying three past elections; TimesFM forecasts and strategy backtests in a trading copilot.\n• Financial systems — CentralOps, a retail ERP with double-entry ledger, cash flow, P&L and tax (PostgreSQL, 2,000+ automated tests), where an AI agent can sell but every number comes from the database.\n• Data engineering & AI — Python, SQL, PostgreSQL, Power BI, data pipelines, LLM agents with guardrails, Docker, CI/CD.\n\nMy engineering background — sanitary & environmental engineer, general coordinator of a World Bank–financed urban program, utilities' water systems and concession studies — gives me real domain depth in infrastructure, utilities and project finance.\n\nI'm looking for roles in financial modeling, data science and analytics, and AI for finance: fintech, FP&A and finance automation, and infrastructure or energy finance and advisory.\n\nBased in Florianópolis, Brazil (UTC−3: full overlap with US Eastern hours, ~5 hours with Central Europe). Open to remote work and to relocation to Europe or the US with visa sponsorship.\n\nPortuguese (native) · English (fluent, C1 — lived and worked in the US) · Spanish (intermediate)"
+    "headline": "Enterprise AI, Data & Financial Modeling | Production LLM Systems, Forecasting & FP&A | Python · SQL · PostgreSQL | Former CFO · 15+ yrs Infrastructure Finance",
+    "about": "I turn complex operational and financial data into models executives make decisions with — and build the production AI systems that run on top of them.\n\n15+ years across enterprise delivery, corporate finance (3 years as CFO of a 200+ employee consultancy), and hands-on AI & data engineering:\n\n• Financial Modeling & Corporate Finance — Lead modeling on a US$100M+ infrastructure project for a Top-50 Brazilian corporate group by revenue (under NDA), built DCF feasibility and tariff models for water and wastewater concessions, priced ~90 tenders a year, and led budgeting, KPIs, BI, and a company-wide Sienge ERP rollout as CFO.\n• Production AI & Agentic Systems — Architected CentralOps (an omnichannel retail ERP with WhatsApp/Instagram/Telegram agents acting solely via 16 scoped PostgreSQL MCP tools under signed JWTs) with deterministic post-validators yielding 0 policy violations across 149 held-out cases, an expanding multi-skill operational WhatsApp ERP assistant (UUID v5 idempotency with 0 duplicates across 850 messages on financial writes), and MPB's production Microsoft 365 + n8n + Docling accounts-payable pipeline.\n• Custom Evaluation Suites & Cost Control — Replaced manual checks with custom domain-specific benchmarks covering accounting, support, and tool workflows inside live read-only PostgreSQL sandboxes (lifting strict accuracy from 49% to 94%), paired with compact tool payloads (-79% tokens), prefix caching, smart model routing, daily spend caps, and circuit breakers.\n• Data Engineering & Statistical Forecasting — Python, SQL, PostgreSQL, Power BI; built a Bayesian hierarchical election-night projection calibrated across three past runoffs (0.28 pp mean error from 5% counted) and a Trading Copilot with TimesFM forecasting; coordinated the World Bank–financed Lagoas do Norte urban program (312,000 residents).\n\nOpen to roles across AI Engineering (Applied AI, Enterprise LLM Systems, Forward Deployed Engineer), Data & Analytics, Financial Modeling / FP&A, and Infrastructure Project Finance — remote or open to relocation (São Paulo, Europe, or the US).\n\nPortuguese (native) · English (fluent, C1 — lived and worked in the US) · Spanish (intermediate, B1)"
   },
   "pt": {
-    "headline": "Engenheiro Sanitarista e Ambiental | Modelagem Técnico-Financeira, Dados e IA | Saneamento, Concessões e Infraestrutura | ex-Diretor Financeiro",
-    "about": "Engenheiro sanitarista e ambiental com quase 18 anos em projetos de saneamento e infraestrutura — de estagiário a diretor financeiro — e hoje dedicado a unir engenharia, modelagem técnico-financeira, dados e IA.\n\nNa engenharia: coordenador geral e responsável técnico do Programa Lagoas do Norte, em Teresina, financiado pelo Banco Mundial — esgotamento sanitário para 312 mil habitantes, drenagem, abastecimento de água, sistema viário, biogás e projeto urbanístico em BIM. Responsável técnico em 46 ARTs: planos diretores de drenagem (Bacia do Rio Mearim, 99 mil km²), sistemas de água para CASAN, Sanepar e autarquias municipais e gestão ambiental de rodovias (BR-470/DNIT).\n\nEm finanças e modelagem: estudos de viabilidade (fluxo de caixa descontado) e modelagem tarifária de concessões de água e esgoto, análise de processos de concessão em quatro municípios, propostas financeiras das ~90 licitações por ano da empresa (técnica e preço) e, como diretor financeiro, orçamento anual, KPIs, BI e contabilidade de custos com uma equipe de 5 pessoas.\n\nEm dados e IA: desenvolvo sistemas próprios em Python, SQL e PostgreSQL — um ERP com contabilidade, fiscal e agente de IA (CentralOps), um modelo estatístico de projeção da apuração eleitoral, previsão de séries temporais e automações com IA.\n\nHoje presto consultoria a grandes grupos empresariais em projetos de infraestrutura: coordenação de projetos de saneamento e modelagem técnico-financeira de projetos de infraestrutura.\n\nBusco posições e projetos em engenharia e saneamento, concessões e PPPs, modelagem técnico-financeira, e dados e IA aplicados à infraestrutura.\n\nPortuguês (nativo) · Inglês (fluente, C1 — morei e trabalhei nos EUA) · Espanhol (intermediário)"
+    "headline": "Engenheiro Sanitarista e Ambiental | Modelagem Técnico-Financeira, Dados e IA Corporativa | Infraestrutura, Concessões & ERP | ex-Diretor Financeiro (CFO)",
+    "about": "Engenheiro sanitarista e ambiental com quase 18 anos em projetos de infraestrutura e finanças corporativas — de estagiário a diretor financeiro (CFO) — unindo engenharia, modelagem técnico-financeira, dados e IA em produção.\n\n• Engenharia, Saneamento & Infraestrutura — Coordenador geral e responsável técnico do Programa Lagoas do Norte (Banco Mundial, Teresina/PI: esgotamento para 312 mil habitantes, drenagem, biogás e BIM em 1.300 ha) e RT em 46 ARTs para companhias estaduais e rodovias (BR-470/DNIT; Arteris 357 km).\n• Modelagem Técnico-Financeira & Finanças Corporativas — Modelagem de engenharia e econômico-financeira (CAPEX/OPEX, fluxo de caixa e viabilidade) de projeto de infraestrutura de US$ 100M+ para grupo Top 50 em faturamento no Brasil (sob NDA), estudos FCD e tarifas de concessões de água e esgoto, e liderança financeira (CFO, equipe de 5 pessoas, orçamento, BI, ERP Sienge e app Power Apps + SQL de apropriação de horas).\n• IA Corporativa & Agentes Autônomos em Produção — Implementei o pipeline de contas a pagar com IA da MPB (Microsoft 365 API + n8n + Docling + revisão humana 100% + API Sienge) e desenvolvi o CentralOps (ERP omnichannel com 16 RPCs MCP sob JWT assinado e 0 violações de política em 149 casos) integrado a um assistente operacional multi-habilidades no WhatsApp com escritas financeiras idempotentes via UUID v5.\n• Suítes Próprias de Avaliação, Dados & Previsão — Python, SQL, PostgreSQL e Power BI; benchmarks autorais baseados em casos reais de negócio em sandboxes somente-leitura no PostgreSQL (acurácia estrita de 49% para 94%), roteamento inteligente de modelos por custo e modelo bayesiano hierárquico eleitoral (erro médio de 0,28 pp com 5% apurado).\n\nAberto a oportunidades em Modelagem Técnico-Financeira, Engenharia e Saneamento, Dados & BI e Engenharia de IA Corporativa / FDE (Brasil, São Paulo, remoto ou exterior).\n\nPortuguês (nativo) · Inglês (fluente, C1 — morei e trabalhei nos EUA) · Espanhol (intermediário, B1)"
   },
   "positions": [
     {
@@ -17,12 +17,12 @@
       "employment_type": "Self-employed",
       "workplace": "Remote",
       "en": {
-        "title": "Applied AI & LLM Systems Engineer",
-        "description": "Design, train, evaluate and operate enterprise LLM and data systems end to end.\n\n• LLM Post-Training & Statistical Eval Pipeline (CentralOps / CetraOps AI Platform): ran controlled ablations across QLoRA, 16-bit LoRA (r=8/16/32), SFT, DPO, GKD, verifier-gated RFT (26B-A4B MoE + 31B teachers) and custom fp16 RLVR/GRPO on decontaminated frozen benchmarks (S2-Bench100, S2-Dev220, CetraBench over live read-only PostgreSQL transactions), raising strict accuracy from 49% -> 90% (4-bit) and 57% -> 94% (8-bit/FP16) with 100/100 schema validity (p = 7e-8), outperforming the 26B-A4B teacher (82/100).\n• Multi-LoRA Serving, Prefix Caching & Guardrails: served 5 operational domain LoRA adapters with fixed slot KV affinity (--no-kv-unified), Prefix KV Caching (~89s -> 1.3s warm latency), Compact DTO schemas (-79% tool tokens; halving multi-turn p50 latency 56.3s -> 29.0s), CI/CD-gated MTP speculative decoding (92.6% acceptance on JSON vs 52-59% on short tool calls), deterministic post-generation validators replacing brittle GBNF (0 policy violations across 149 held-out tool-calling cases), circuit breakers and C++/OpenCL kernel patches (llama.cpp layer-looping & GPU op fixes).\n• CentralOps — AI-native retail ERP & omnichannel platform: Next.js/TypeScript, async Python workers, PostgreSQL/Supabase (double-entry ledger, inventory, payroll, fiscal/NFC-e, 133 SQL migrations, 2,000+ pgTAP tests, CI/CD) where agents act solely via 16 MCP database RPCs under signed short-lived JWTs and per-call telemetry (ai.runs).\n• Election-night projection model (Brazil 2026): Bayesian hierarchical model on official TSE data calibrated by replaying 2014, 2018 and 2022 runoffs in real vote-arrival order (0.28 pp mean error from 5% counted; 84% interval coverage; 56 tests).\n• Trading Copilot (B3) & Multi-agent automation (CareerOps, WhatsApp orchestration with 300+ tests)."
+        "title": "Applied AI & Data Systems Engineer",
+        "description": "Design, evaluate, and operate production AI agents, data platforms, and statistical forecasting systems end to end on a Docker / Coolify / Traefik platform.\n\n• Omnichannel Retail ERP & Customer Agent (CentralOps): Built a PostgreSQL/Supabase retail ERP (double-entry ledger, inventory, payroll, fiscal/NFC-e, 133 migrations, 2,000+ pgTAP tests, CI/CD) with a customer-facing WhatsApp, Instagram, and Telegram agent acting solely via 16 scoped PostgreSQL MCP RPCs under signed JWTs. Deterministic post-validators replaced rigid grammar decoding, achieving 0 policy violations across 149 held-out cases.\n• Operational WhatsApp ERP Assistant: Built an expanding multi-skill operational WhatsApp assistant interacting directly with ERP RPCs across daily workflows, enforcing deterministic UUID v5 idempotency keys on financial writes such as partner reimbursements (0 duplicates across 850 messages).\n• Custom Domain Evaluation Suites & Serving Optimization: Authored domain-specific benchmarks built from real accounting, support, and tool-calling cases over live read-only PostgreSQL sandboxes, lifting strict accuracy from 49% to 94% via LoRA/QLoRA/RFT ablations. Paired with compact tool payloads (-79% tokens), prefix caching, per-call token/cost telemetry, smart model routing with daily USD caps, and circuit breakers.\n• Unattended Agents & Forecasting: Built a multi-tenant WhatsApp league agent (ordered fallback to deterministic text, 300+ tests), CareerOps (state-machine workflow automation), Trading Copilot (B3, MT5, TimesFM), and a calibrated Bayesian election-night model (0.28 pp error from 5% counted; 56 tests)."
       },
       "pt": {
-        "title": "Engenheiro de Sistemas de IA, LLMs e Dados",
-        "description": "Projeto, treino, avalio e opero sistemas corporativos de LLMs e dados de ponta a ponta.\n\n• Pós-Treinamento de LLMs & Suítes de Avaliação (CentralOps / Plataforma IA): experimentos controlados com QLoRA, LoRA 16-bit (r=8/16/32), SFT, DPO, GKD, RFT com verificador (professores 26B-A4B MoE e 31B) e RLVR/GRPO sobre benchmarks congelados e descontaminados (S2-Bench100, S2-Dev220, CetraBench contra transações reais BEGIN READ ONLY no PostgreSQL), elevando acurácia estrita de 49% -> 90% (4-bit) e 57% -> 94% (8-bit/FP16) com 100/100 em schema (p = 7e-8), superando o professor 26B-A4B (82/100).\n• Serving Multi-LoRA, Prefix Caching & Guardrails: 5 adaptadores LoRA por domínio com afinidade fixa de slot KV (--no-kv-unified), Prefix KV Caching (~89s -> 1,3s), DTOs compactos (-79% tokens; latência p50 56,3s -> 29,0s), MTP especulativo validado em CI/CD (92,6% de aceitação em JSON vs 52-59% em tool calls curtos), validadores determinísticos pós-geração no lugar de GBNF estrito (0 violações em 149 casos CetraBench), circuit breakers e patches C++/OpenCL no llama.cpp.\n• CentralOps — ERP omnichannel nativo em IA: Next.js/TypeScript, workers Python, PostgreSQL/Supabase (partidas dobradas, estoque, folha, fiscal/NFC-e, 133 migrations, 2.000+ testes pgTAP, CI/CD) com agentes via 16 RPCs MCP sob JWT assinado e telemetria por chamada (ai.runs).\n• Modelo de projeção eleitoral (Eleições 2026): modelo bayesiano hierárquico calibrado nos 2º turnos de 2014, 2018 e 2022 (erro médio 0,28 pp a partir de 5% apurado; 56 testes) e automações multiagentes em produção (CareerOps, Copiloto de Trades, WhatsApp 300+ testes)."
+        "title": "Engenheiro de Dados e Sistemas de IA",
+        "description": "Projeto, avalio e opero em produção sistemas de IA aplicada, agentes autônomos, plataformas de dados e modelagem estatística sobre infraestrutura Docker / Coolify / Traefik.\n\n• ERP Corporativo & Agente de Atendimento (CentralOps): Desenvolvi ERP omnichannel em PostgreSQL/Supabase (partidas dobradas, estoque, folha, fiscal/NFC-e, 133 migrations, 2.000+ testes pgTAP, CI/CD) com agente no WhatsApp, Instagram e Telegram restrito a 16 RPCs MCP sob JWT assinado; validadores determinísticos zeraram violações em 149 casos held-out.\n• Assistente Operacional Multi-Habilidades no WhatsApp: Integrei um assistente operacional ao vivo diretamente aos fluxos do ERP via RPC, aplicando chaves UUID v5 em escritas financeiras como reembolsos de sócios (0 duplicidades em 850 mensagens).\n• Suítes Próprias de Avaliação & Eficiência de Serving: Criei benchmarks autorais sobre casos reais de contabilidade, suporte e ferramentas em sandboxes somente-leitura no PostgreSQL, elevando a acurácia estrita de 49% para 94% com payloads compactos (-79% tokens), cache de prefixo, telemetria de custo por chamada, roteamento inteligente e circuit breakers.\n• Agentes Contínuos & Previsão Estatística: Agente WhatsApp multi-tenant para ligas (300+ testes), CareerOps (automação por máquina de estados), Copiloto de Trades (B3, MT5, TimesFM) e modelo bayesiano eleitoral calibrado (erro médio de 0,28 pp com 5% apurado; 56 testes)."
       }
     },
     {
@@ -35,11 +35,11 @@
       "workplace": "Hybrid",
       "en": {
         "title": "Independent Consultant — Infrastructure Project Finance & Modeling",
-        "description": "• Advise large Brazilian corporate groups (names under NDA) on major infrastructure projects.\n• General coordination of sanitation engineering projects: scope, schedule, multidisciplinary team and client deliverables.\n• Engineering-financial models for infrastructure projects: CAPEX/OPEX, cash flow and economic feasibility."
+        "description": "• Lead engineering and economic-financial modeling (CAPEX/OPEX, cash flow, and feasibility) for a US$100M+ infrastructure project for a Top-50 Brazilian corporate group by revenue (under NDA).\n• General coordination of sanitation engineering projects for large Brazilian corporate groups (under NDA): scope, schedule, multidisciplinary team, and client deliverables."
       },
       "pt": {
         "title": "Consultor Independente — Engenharia de Saneamento e Modelagem Técnico-Financeira",
-        "description": "• Consultoria a grandes grupos empresariais brasileiros (sob NDA) em projetos de infraestrutura de grande porte.\n• Coordenação geral de projetos de engenharia de saneamento: escopo, cronograma, equipe multidisciplinar e entregas ao cliente.\n• Modelagem técnico-financeira de projetos de infraestrutura: CAPEX/OPEX, fluxo de caixa e viabilidade econômica."
+        "description": "• Modelagem de engenharia e econômico-financeira (CAPEX/OPEX, fluxo de caixa e viabilidade) de projeto de infraestrutura de US$ 100M+ para grupo empresarial Top 50 em faturamento no Brasil (sob NDA).\n• Coordenação geral de projetos de engenharia de saneamento para grandes grupos empresariais brasileiros (sob NDA): escopo, cronograma, equipe multidisciplinar e entregas ao cliente."
       }
     },
     {
@@ -52,11 +52,11 @@
       "workplace": "On-site",
       "en": {
         "title": "Finance Director (CFO)",
-        "description": "• Led a 5-person finance team.\n• Introduced the firm's annual budget with monthly variance tracking, and defined the KPIs used to monitor operational goals.\n• Built BI management reporting on department performance, project performance and major expense lines, focused on cost reduction.\n• Led the company-wide Sienge ERP implementation and built a Teams Power Apps + SQL timesheet system merging approved hours with payroll for the first real labor cost per project.\n• Built an enterprise AI accounts-payable pipeline in production: consolidated 3 channels via Microsoft 365 API -> n8n + Docling with multimodal fallback -> LLM restricted to active ERP cost centers and accounts -> 100% human queue review -> Sienge ERP API posting + monthly feedback loop."
+        "description": "• Led a 5-person finance team, introduced annual budgeting with monthly variance tracking, and defined operational KPIs and BI management reporting across a 200+ employee consultancy.\n• Led the company-wide Sienge ERP rollout and built a Microsoft Teams Power Apps + SQL labor-cost allocation system merged with payroll, giving leadership its first accurate project-level labor margin visibility.\n• Built a production AI accounts-payable pipeline: consolidated 3 intake channels via Microsoft 365 API into n8n + Docling (multimodal fallback), restricted LLM classification to active ERP cost centers and accounts, enforced 100% human queue review, posted via Sienge ERP API, and ran a monthly confirmed-example feedback loop."
       },
       "pt": {
         "title": "Diretor Financeiro (CFO)",
-        "description": "• Liderança de uma equipe financeira de 5 pessoas.\n• Implantação do orçamento anual com acompanhamento mensal e definição dos KPIs de acompanhamento das metas operacionais.\n• Relatórios gerenciais em BI de desempenho por setor, por projeto e das grandes despesas, com foco em redução de custos.\n• Liderança da implantação do ERP Sienge na empresa inteira e app Power Apps + SQL no Teams para apontamento de horas e apropriação real de mão de obra por projeto.\n• Contas a pagar com IA em produção: entrada única via API do Microsoft 365 -> n8n + Docling com fallback multimodal -> LLM restrito aos centros de custo e contas ativos do ERP -> fila com 100% de revisão humana -> lançamento pela API do Sienge e retroalimentação mensal."
+        "description": "• Liderança da equipe financeira (5 pessoas), implantação do orçamento anual com acompanhamento mensal, KPIs operacionais e relatórios gerenciais em BI em consultoria com 200+ colaboradores.\n• Condução da implantação do ERP Sienge na empresa inteira e criação de sistema de apontamento de horas em Power Apps (Teams) + SQL integrado à folha, entregando a primeira apuração real de custo de mão de obra por projeto.\n• Pipeline de contas a pagar com IA em produção: consolidou 3 canais via API do Microsoft 365 em fluxo n8n + Docling (fallback multimodal), com LLM restrito aos centros de custo ativos do Sienge, fila com 100% de revisão humana, envio via API do ERP e retroalimentação mensal com exemplos confirmados."
       }
     },
     {
@@ -69,11 +69,11 @@
       "workplace": "On-site",
       "en": {
         "title": "Senior Engineer — Feasibility Modeling, Proposals & Projects",
-        "description": "• Built DCF feasibility and tariff models for full municipal water and wastewater concessions, and ran the technical-economic analysis of concession processes for four municipalities.\n• Prepared the financial proposals for the firm's ~90 tenders a year (QCBS and LCS) and designed a metrics-based pricing method (project type, size, risk) that significantly cut bid-preparation time.\n• Managed 5–7 concurrent consulting contracts (~US$4M a year) of US$0.2–0.4M each, supporting infrastructure investments of US$20–150M.\n• General coordinator and engineer of record for the World Bank–financed Lagoas do Norte Program in Teresina (2014–2019): proposal and integrated design of sewerage for 312,000 residents, 28 km of drainage, water supply, roads, a 1 MW biogas plant and BIM-modeled urban design across ~1,300 ha.\n• Engineer of record on 46 registered engagements, including the Mearim river-basin plan (99,000 km², 2.1M people), water systems for state utilities (up to 1,250 L/s) and environmental management of highway programs (BR-470 for DNIT; Arteris concession, 357 km).\n• Led the firm's ERP, SharePoint Online (in-house team only), Power Platform, ISO 9001 and BIM transformations."
+        "description": "• Built DCF feasibility and tariff models for full municipal water and wastewater concessions, and ran the technical-economic analysis of concession processes for four municipalities.\n• Prepared the financial proposals for the firm's ~90 tenders a year (QCBS and LCS) and designed a metrics-based pricing method (project type, size, risk) that significantly cut bid-preparation time.\n• Managed 5–7 concurrent consulting contracts (~US$4M a year) supporting infrastructure investments of US$20–150M.\n• General coordinator and engineer of record for the World Bank–financed Lagoas do Norte Program in Teresina (2014–2019): proposal and integrated design of sewerage for 312,000 residents, 28 km of drainage, water supply, roads, a 1 MW biogas plant and BIM-modeled urban design across ~1,300 ha.\n• Engineer of record on 46 registered engagements, including the Mearim river-basin plan (99,000 km², 2.1M people), water systems for state utilities (up to 1,250 L/s), and environmental management of highway programs (BR-470/DNIT; Arteris concession, 357 km).\n• Led the firm's 2017 ERP, SharePoint Online migration (in-house staff), Power Platform, ISO 9001, BIM adoption, and multi-office IT availability (200+ staff, Active Directory, 30+ TB file server, redundant links/servers)."
       },
       "pt": {
         "title": "Engenheiro Sênior — Projetos de Saneamento, Modelagem e Propostas",
-        "description": "• Coordenador geral e responsável técnico do Programa Lagoas do Norte em Teresina, financiado pelo Banco Mundial (2014–2019): proposta e projeto integrado de esgotamento sanitário para 312 mil habitantes, 28 km de drenagem, abastecimento de água, sistema viário, usina de biogás de 1 MW, projeto urbanístico em BIM e programa socioambiental em ~1.300 ha.\n• Responsável técnico em 46 ARTs, incluindo o Plano Diretor de Drenagem da Bacia do Rio Mearim (99 mil km², 2,1 milhões de habitantes) e sistemas de água para companhias estaduais (até 1.250 L/s; Criciúma, 311 mil habitantes; 148 km de rede no litoral do Paraná).\n• Gestão de 5 a 7 contratos de consultoria simultâneos (~R$ 20 milhões/ano), de R$ 1 a 2 milhões cada, para empreendimentos de R$ 100 a 800 milhões em saneamento, drenagem e meio ambiente.\n• Análise técnico-econômica de processos de concessão de água e esgoto em quatro municípios; estudos de viabilidade (fluxo de caixa descontado) e modelagem tarifária de concessões.\n• Propostas financeiras das ~90 licitações por ano da empresa (técnica e preço e menor preço) e metodologia de precificação por métricas objetivas que reduziu muito o tempo de elaboração.\n• Gestão ambiental de programas rodoviários: duplicação da BR-470 para o DNIT (73 km), SC-477 (73 km) e concessão Arteris Autopista Litoral Sul (357 km).\n• Condução do ERP, da migração para o SharePoint Online (só com equipe interna), Power Platform, ISO 9001 e da implantação do BIM."
+        "description": "• Coordenador geral e responsável técnico do Programa Lagoas do Norte em Teresina, financiado pelo Banco Mundial (2014–2019): proposta e projeto integrado de esgotamento sanitário para 312 mil habitantes, 28 km de drenagem, abastecimento, sistema viário, biogás de 1 MW e projeto urbanístico em BIM (~1.300 ha).\n• Responsável técnico em 46 ARTs, incluindo o Plano da Bacia do Rio Mearim (99 mil km²) e sistemas de água para companhias estaduais (até 1.250 L/s; Criciúma; litoral do Paraná), além da gestão ambiental rodoviária (BR-470/DNIT; Arteris 357 km).\n• Gestão de 5 a 7 contratos simultâneos (~R$ 20 milhões/ano) para empreendimentos de R$ 100 a 800 milhões; análise econômico-financeira (FCD) e modelagem tarifária de concessões em quatro municípios; propostas financeiras das ~90 licitações/ano.\n• Condução do ERP (2017), migração para SharePoint Online (equipe interna), ISO 9001, BIM e infraestrutura de TI multiescritório (200+ usuários, Active Directory, 30+ TB, servidores redundantes e 3 links de failover)."
       }
     },
     {
@@ -118,12 +118,25 @@
       "start": "2026-09",
       "end": null,
       "en": {
-        "title": "CentralOps — AI-native retail ERP & omnichannel platform",
-        "description": "ERP + customer-service platform for fashion retail, built solo: POS, inventory, double-entry finance, tax, HR, and an omnichannel inbox (WhatsApp, Instagram, Telegram) with an LLM agent that is safe to touch money — MCP tools, signed context tokens, row-level security, numeric guardrails and human handoff. ~95k hand-written lines, 2,000+ database tests, CI/CD."
+        "title": "CentralOps — AI-native retail ERP, omnichannel agents & WhatsApp ERP assistant",
+        "description": "Omnichannel retail ERP (WhatsApp, Instagram, Telegram) built in Next.js/TypeScript, async Python, and PostgreSQL/Supabase (133 migrations, 2,000+ pgTAP tests, CI/CD). Customer agents act solely via 16 MCP RPCs under signed JWTs with deterministic post-validators achieving 0 policy violations across 149 held-out cases, paired with an expanding multi-skill operational WhatsApp ERP assistant using UUID v5 idempotency (0 duplicates across 850 messages), per-call token/cost telemetry, and daily USD-capped routing."
       },
       "pt": {
-        "title": "CentralOps — ERP de varejo nativo em IA e plataforma omnichannel",
-        "description": "ERP + atendimento para varejo de moda, desenvolvido sozinho: PDV, estoque, financeiro com partidas dobradas, fiscal, RH e inbox omnichannel (WhatsApp, Instagram, Telegram) com um agente de IA seguro para lidar com dinheiro — ferramentas MCP, token de contexto assinado, segurança por linha, validação numérica e passagem para humano. ~95 mil linhas, mais de 2.000 testes de banco, CI/CD."
+        "title": "CentralOps — ERP nativo em IA, agentes omnichannel e assistente operacional no WhatsApp",
+        "description": "ERP omnichannel de varejo (WhatsApp, Instagram, Telegram) em Next.js/TypeScript, Python assíncrono e PostgreSQL/Supabase (133 migrations, 2.000+ testes pgTAP, CI/CD). Agentes operam apenas via 16 RPCs MCP sob JWT assinado com validadores determinísticos zerando violações em 149 casos held-out, integrado a um assistente operacional multi-habilidades no WhatsApp com idempotência UUID v5 (0 duplicidades em 850 mensagens), telemetria de custo por chamada e roteamento com tetos em USD."
+      }
+    },
+    {
+      "id": "llm-eval-posttraining",
+      "start": "2026-11",
+      "end": null,
+      "en": {
+        "title": "Enterprise LLM Evaluation Suites & Multi-LoRA Serving",
+        "description": "Authored custom domain-specific evaluation benchmarks covering real accounting, customer support, and multi-turn tool-calling cases executed inside live read-only PostgreSQL sandboxes across 16 operational/safety categories with McNemar statistical gating and regression loops. Controlled LoRA/QLoRA/RFT/GKD/DPO/GRPO ablations lifted strict accuracy 49% -> 94%, paired with compact tool payloads (-79% tokens) and prefix KV caching."
+      },
+      "pt": {
+        "title": "Suítes Próprias de Avaliação de LLMs & Serving Corporativo",
+        "description": "Benchmarks autorais construídos sobre casos reais de contabilidade, suporte e uso de ferramentas em sandboxes somente-leitura no PostgreSQL em 16 categorias de segurança, com testes de McNemar e ciclos contínuos de regressão. Ablações LoRA/QLoRA/RFT/GKD/DPO/GRPO elevaram acurácia estrita de 49% -> 94%, com payloads compactos (-79% tokens) e cache de prefixo."
       }
     },
     {
@@ -132,24 +145,24 @@
       "end": null,
       "en": {
         "title": "Trading Copilot",
-        "description": "Personal trading assistant for the Brazilian market (B3): analyst-signal monitoring, MetaTrader 5 execution, broker-statement reconciliation, capital-gains tax, backtesting and TimesFM forecasting."
+        "description": "Personal trading assistant for the Brazilian market (B3): analyst-signal monitoring, MetaTrader 5 execution with confirmation, auditable broker-note reconciliation (slippage & fees), capital-gains tax, backtesting and TimesFM forecasting."
       },
       "pt": {
         "title": "Copiloto de Trades",
-        "description": "Assistente pessoal de operações na B3: monitoramento de sinais de analistas, envio de ordens ao MetaTrader 5, conciliação de notas de corretagem, cálculo de IR, backtest e previsão com TimesFM."
+        "description": "Assistente de operações na B3: monitoramento de sinais, envio de ordens ao MetaTrader 5 com confirmação, conciliação auditável de notas de corretagem, cálculo de IR, backtest e previsão com TimesFM."
       }
     },
     {
-      "id": "mr-irrelevant",
+      "id": "multi-tenant-whatsapp-agent",
       "start": "2026-09",
       "end": null,
       "en": {
-        "title": "Mr Irrelevant — multi-tenant WhatsApp AI agent",
-        "description": "Fantasy-football league agent on WhatsApp: one instance serves several leagues with isolated persona, data, secrets and schedule; 40-query league tool, LLM fallback chain ending in deterministic text, cron-driven reports, charts and live alerts; 300+ tests."
+        "title": "Multi-Tenant WhatsApp Sports League AI Agent",
+        "description": "Production multi-tenant league agent on WhatsApp (41,000+ scheduled runs): isolated persona, data, secrets and schedule per tenant; 40-query tool, ordered LLM fallback chain ending in deterministic text, cron-driven reports, charts and live alerts; 300+ unit and E2E tests."
       },
       "pt": {
-        "title": "Mr Irrelevant — agente de IA multi-liga no WhatsApp",
-        "description": "Agente de ligas de fantasy football no WhatsApp: uma instância atende várias ligas com persona, dados, segredos e agenda isolados; ferramenta com 40 consultas, cadeia de modelos de reserva com resposta determinística no fim, relatórios agendados, gráficos e alertas ao vivo; mais de 300 testes."
+        "title": "Agente de IA Multi-Tenant no WhatsApp para Ligas Esportivas",
+        "description": "Agente multi-tenant no WhatsApp (41.000+ execuções agendadas): persona, dados, segredos e agenda isolados por cliente; ferramenta com 40 consultas, cadeia de fallback até resposta determinística, relatórios, gráficos e alertas; mais de 300 testes."
       }
     },
     {
@@ -158,11 +171,11 @@
       "end": "2026-10",
       "en": {
         "title": "Election-Night Projection Model (Brazil 2026)",
-        "description": "Real-time projection of Brazil's 2026 presidential runoff from official electoral-court (TSE) data: Bayesian hierarchical model of municipal deviations from a first-round + vote-transfer baseline (national → regional → state shrinkage), uncertainty calibrated by replaying the 2014, 2018 and 2022 runoffs in real vote-arrival order; verifies the TSE's signed feeds. No LLM — pure statistics; 56 tests."
+        "description": "Real-time projection of Brazil's 2026 presidential runoff from official TSE signed feeds: Bayesian hierarchical model of municipal deviations (national -> regional -> state shrinkage), uncertainty calibrated by replaying 2014, 2018 and 2022 runoffs (0.28 pp mean error from 5% counted; 84% coverage); 56 tests."
       },
       "pt": {
         "title": "Modelo de Projeção da Apuração (Eleições 2026)",
-        "description": "Projeção em tempo real do 2º turno presidencial a partir dos dados oficiais do TSE: modelo bayesiano hierárquico dos desvios por município em relação ao 1º turno + migração de votos (encolhimento nacional → regional → estadual), incerteza calibrada reencenando os 2º turnos de 2014, 2018 e 2022 na ordem real de chegada das urnas; confere a assinatura dos arquivos do TSE. Sem LLM — estatística pura; 56 testes."
+        "description": "Projeção em tempo real do 2º turno presidencial a partir dos feeds assinados do TSE: modelo bayesiano hierárquico calibrado nos pleitos 2014, 2018 e 2022 (erro médio de 0,28 pp com 5% apurado; cobertura de 84%); 56 testes."
       }
     },
     {
@@ -183,12 +196,12 @@
       "start": "2026-02",
       "end": null,
       "en": {
-        "title": "CareerOps — AI career-automation platform",
-        "description": "FastAPI + React + Chrome extension. Modular Jinja2 prompt skills across several LLM providers, human-validated knowledge base, ATS matching, PDF generation and a LinkedIn copilot with human approval."
+        "title": "CareerOps — AI career-automation & workflow platform",
+        "description": "FastAPI + React/TypeScript + Chrome extension (MV3). Explicit state-machine automation with crash-safe recovery, 23 ATS portal adapters, Jinja2 prompt skills with multi-provider smart model routing, NDA content guard, WeasyPrint PDFs, and human-in-the-loop gates."
       },
       "pt": {
         "title": "CareerOps — plataforma de automação de carreira com IA",
-        "description": "FastAPI + React + extensão Chrome. Skills de prompt em Jinja2 com vários provedores de IA, base de conhecimento validada por humano, aderência a vagas (ATS), geração de PDF e copiloto de LinkedIn com aprovação humana."
+        "description": "FastAPI + React/TypeScript + extensão Chrome (MV3). Máquina de estados explícita com recuperação segura, 23 adaptadores ATS, skills Jinja2 com roteamento multi-provedor, guarda de NDA, PDFs WeasyPrint e aprovação humana."
       }
     },
     {
@@ -284,19 +297,25 @@
   ],
   "skills_top": [
     "Financial Modeling",
-    "Data Analysis",
-    "Python",
     "Artificial Intelligence (AI)",
-    "Sanitation Engineering"
+    "Python",
+    "Data Analysis",
+    "PostgreSQL"
   ],
   "skills": [
+    "AI Agents",
+    "Autonomous Agents",
+    "LLM Evaluation",
+    "AI Guardrails",
+    "Observability",
+    "Enterprise Architecture",
+    "Solutions Architecture",
+    "FP&A",
+    "Fine-Tuning (LoRA / QLoRA)",
     "Data Science",
     "Forecasting",
     "Financial Analysis",
     "Water & Wastewater",
-    "LLM Post-Training (LoRA / RFT / GRPO)",
-    "Evaluation Suites & Guardrails",
-    "Multi-LoRA & Speculative Decoding",
     "Model Context Protocol (MCP)",
     "Prompt Engineering",
     "Generative AI",
@@ -323,7 +342,8 @@
     "Project Management",
     "Public Procurement",
     "ERP Implementation",
-    "BIM"
+    "BIM",
+    "Sanitation Engineering"
   ],
   "remove": [
     {
@@ -335,8 +355,8 @@
       "pt": "Apague a experiência “CTI — Engenheiro” (o trabalho já está na MPB)."
     },
     {
-      "en": "Remove “Managing Partner” and the unverified percentages from the old About and positions.",
-      "pt": "Tire “Managing Partner” e os percentuais não comprovados do Sobre e das experiências antigas."
+      "en": "Remove “Managing Partner” and any unverified percentages or self-diminishing terms like 'homelab' / 'self-hosted' from the old About and positions.",
+      "pt": "Tire “Managing Partner”, percentuais não comprovados e termos como 'homelab' / 'self-hosted' do Sobre e das experiências antigas."
     }
   ]
 }

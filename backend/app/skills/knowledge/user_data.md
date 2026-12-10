@@ -2,7 +2,7 @@
 
 > Rules for using this file: every fact below is confirmed by the candidate unless marked **(estimate)**.
 > Estimates were never tracked formally by the employer — do NOT put them in resumes, LinkedIn or cover letters; use them only in interview prep, always explained as estimates.
-> Current consulting clients are under NDA: never name them or hint at them beyond "large Brazilian corporate groups", and never name the sector of the modeling work beyond "infrastructure".
+> Current consulting clients are under NDA: never name them or hint at them beyond "large Brazilian corporate groups" or "a Top-50 Brazilian corporate group by revenue (under NDA)", and never name the sector of the modeling work beyond "infrastructure" (projects of US$100M+).
 > The candidate was never a partner or owner of MPB Engineering — never write "partner", "co-founder" or "owner" for it.
 
 ## 1. Positioning — two markets
@@ -49,8 +49,8 @@ Engineer (sanitary & environmental) and former CFO, 15+ years in infrastructure 
 ### Independent Consultant — Infrastructure Engineering & Project Finance
 *Feb 2026 – Present*
 *   Advises large Brazilian corporate groups (names under NDA) on major infrastructure projects.
+*   Engineering and economic-financial modeling (CAPEX/OPEX, cash flow, feasibility) for a US$100M+ infrastructure project for a Top-50 Brazilian corporate group by revenue (under NDA).
 *   General coordination of sanitation engineering projects.
-*   Engineering-financial modeling for infrastructure projects.
 
 ### MPB Engineering — Finance Director (CFO)
 *Feb 2023 – Jan 2026 (tenure at MPB: May 2008 – Jan 2026, nearly 18 years)*
@@ -193,12 +193,12 @@ Engineer (sanitary & environmental) and former CFO, 15+ years in infrastructure 
 *   **Action:** Mr Irrelevant: primary and backup providers read from one config and tried in order, explicit max_tokens and timeouts per task, a JSON cache so a retry never re-calls the model, and if no model answers the original deterministic text is published. Lolo: when Google is disconnected, tasks queue locally instead of being lost. CareerOps: the browser extension acts first, what it cannot finish goes to a Claude Code routine, what is left reaches the user with the question or the screen; a miss raises an error_code with a screenshot.
 *   **Result:** 41,000+ scheduled runs (Mr Irrelevant) and 22,000+ (Lolo) operating unattended; a provider outage degrades to deterministic text or a queue instead of an error, and CareerOps failures surface with a screenshot instead of a wrong click.
 
-### Idempotent Financial Writes from a Chat Agent (Siê Joy Bot)
-*   **Proves:** data integrity, deterministic guardrails, agent acting on an ERP.
-*   **Situation:** In a partners' WhatsApp group, brainstorming, quotes and actual payments are mixed in the same chat, and message retries happen.
-*   **Task:** Book reimbursements in the ERP from chat without duplicates or entries for things that were never paid.
-*   **Action:** Ideas go to a pending list and become entries only on an unambiguous payment message; reimbursement items get deterministic ids (UUID v5) so retries never duplicate; writes go to CentralOps through RPC with edit and cancel; the bot answers only when mentioned or replied to.
-*   **Result:** 11 reimbursements booked from 850 messages, with no duplicate possible by construction.
+### Multi-Skill Operational WhatsApp ERP Assistant & Idempotent Financial Writes (Siê Joy Bot)
+*   **Proves:** operational ERP agent acting across growing business workflows, data integrity, deterministic guardrails.
+*   **Situation:** In a partners' and store-operations WhatsApp group, operational requests, brainstorming, quotes, and actual payments are mixed in the same chat, and message retries happen.
+*   **Task:** Build an expanding multi-skill operational WhatsApp assistant interacting directly with the CentralOps ERP via RPCs across day-to-day workflows while ensuring financial writes never duplicate or record unconfirmed brainstorming.
+*   **Action:** Added progressive ERP skills via scoped RPCs (with edit/cancel controls) where the assistant answers when mentioned or replied to; casual ideas go to a pending list and become financial entries only on unambiguous payment confirmation, using deterministic `UUID v5` idempotency keys so retries never duplicate.
+*   **Result:** Production operational ERP assistant steadily adding skills, with 11 partner reimbursements booked from 850 messages and zero duplicate financial entries possible by construction.
 
 ### Auditable Brokerage-Note Import (Trading Copilot)
 *   **Proves:** reconciliation, financial controls, reversible operations.

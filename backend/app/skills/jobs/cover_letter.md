@@ -12,13 +12,13 @@ Candidate Profile:
 {{ profile_summary }}
 {% include 'common/user_context.md' %}
 
-Letter Strategy:
-- Address {{ company }} and the {{ job_title }} role directly in the opening paragraph—show immediately why this company's technical or financial problem matches the candidate's production track record.
-- Focus on 2-3 high-signal proof points matching the role:
-  - For AI/LLM/Platform roles: enterprise end-to-end AI engineering (`CetraBench`/`S2-Bench100` automated eval suites lifting strict accuracy 49% -> 94%, deterministic post-validation guardrails with 0% leakage, Multi-LoRA routing, Prefix KV Caching, LoRA/QLoRA/RFT/GKD/DPO/GRPO/MTP R&D generalizable across enterprise LLMs, failure-recovery watchdogs & circuit breakers, Microsoft 365 + n8n + Sienge ERP production automation).
-  - For Finance/Infrastructure roles: 10+ years CFO & Infrastructure Financial Advisory across 200+ staff, World Bank/IDB concession & tariff modeling, Sienge ERP implementation, SQL BI & AI AP governance.
-- Concise, executive tone (~220-320 words, 3-4 clean paragraphs). Sign off with `{{ candidate_name }}`.
-- Never claim unverified skills/tools/years, never use "(estimate)", and never include self-diminishing labels ("team of one", "homelab", "self-hosted") or vanity line/container counts.
+Letter Strategy (Top-Down Precision):
+- Open sentence 1 with the direct answer (state exact role fit + primary production thesis immediately—context comes second, never start with fluffy intro/storytelling).
+- Follow with 2-3 tight, high-signal mechanism + verified metric proof points matching the role:
+  - For FDE/Agentic/AI/LLM/Platform roles: open with plain business/product outcomes before citing mechanisms and 1-2 verified metrics—omnichannel customer agent (`CentralOps` retail ERP) using scoped MCP RPCs + deterministic safety validators (`0` policy violations across `149` held-out cases), expanding multi-skill operational WhatsApp ERP assistant with `UUID v5` idempotent financial writes (`0` duplicates across `850` messages), custom domain-specific evaluation suites over live read-only PostgreSQL sandboxes (`49% -> 94%` strict accuracy), latency/cost optimization (`-79%` tool tokens, prefix caching `~89s -> 1.3s`, smart model routing & daily USD caps), circuit breakers, and C-level delivery (`MPB` Microsoft 365 + n8n + Sienge ERP AP pipeline, CFO leadership, US$100M+ infrastructure modeling). Never drop orphan internal benchmark/table names (`CetraBench`, `S2-Bench100`, `ai.runs`, `ai.model_routes`, `Sie Joy Bot`).
+  - For Finance/Infrastructure roles: 10+ years CFO & Financial Advisory across 200+ staff, US$100M+ infrastructure engineering & economic-financial modeling for a Top-50 Brazilian corporate group (under NDA), World Bank/IDB concession & tariff modeling, Sienge ERP implementation, SQL BI & AI AP governance.
+- Concise, executive top-down tone (~200-280 words, 3-4 tight paragraphs; state facts, never vague adjectives). Sign off with `{{ candidate_name }}`.
+- Never claim unverified skills/tools/years or unverified concurrency scale, never use "(estimate)", and never include self-diminishing labels ("team of one", "homelab", "self-hosted") or vanity line/container counts.
 
 {{ orientation }}
 

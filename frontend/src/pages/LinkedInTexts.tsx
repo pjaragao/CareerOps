@@ -20,8 +20,8 @@ interface ProfileCopy {
 
 const muted: React.CSSProperties = { color: 'var(--text-muted)', fontSize: '0.85rem' };
 const MARKET: Record<Lang, string> = {
-  pt: 'Português — perfil principal, mercado Brasil: engenharia e saneamento, modelagem técnico-financeira, dados e IA.',
-  en: 'English — perfil em outro idioma, mercado exterior: dados, finanças e modelagem; engenharia como domínio.',
+  pt: 'Português — perfil principal, mercado Brasil: engenharia e saneamento, modelagem técnico-financeira (US$ 100M+ sob NDA), dados, IA corporativa e ex-CFO.',
+  en: 'English — perfil em outro idioma, mercado exterior: Enterprise AI, Data & Financial Modeling (LLM systems, forecasting, FP&A) e ex-CFO.',
 };
 
 const CopyBtn = ({ text }: { text: string }) => {

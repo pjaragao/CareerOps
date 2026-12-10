@@ -45,10 +45,11 @@ class SimulationRequest(BaseModel):
     job_id: int
     answer: str
     history: List[dict] = []
+    round_type: str = "general"
 
 @router.post("/simulate")
 async def simulate_interview(req: SimulationRequest):
-    return await InterviewService.simulate_interaction(req.job_id, req.answer, req.history)
+    return await InterviewService.simulate_interaction(req.job_id, req.answer, req.history, req.round_type)
 
 
 class QuestionsRequest(BaseModel):
@@ -56,19 +57,21 @@ class QuestionsRequest(BaseModel):
     job_title: str = ""
     job_description: str = ""
     count: int = 8
+    round_type: str = "general"
 
 
 @router.post("/questions")
 async def generate_interview_questions(req: QuestionsRequest):
-    return {"questions": await InterviewService.generate_questions(req.job_id, req.job_title, req.job_description, req.count)}
+    return {"questions": await InterviewService.generate_questions(req.job_id, req.job_title, req.job_description, req.count, req.round_type)}
 
 
 class EvaluateAnswerRequest(BaseModel):
     question: str
     answer: str
     job_title: str = ""
+    round_type: str = "general"
 
 
 @router.post("/evaluate-answer")
 async def evaluate_interview_answer(req: EvaluateAnswerRequest):
-    return await InterviewService.evaluate_answer(req.question, req.answer, req.job_title)
+    return await InterviewService.evaluate_answer(req.question, req.answer, req.job_title, req.round_type)

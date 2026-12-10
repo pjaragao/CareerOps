@@ -123,8 +123,8 @@ class InterviewService:
             conn.close()
 
     @staticmethod
-    async def generate_questions(job_id: Optional[int] = None, job_title: str = "", job_description: str = "", count: int = 8) -> List[dict]:
-        """Generate enterprise-scale interview questions calibrated to a job or target domain."""
+    async def generate_questions(job_id: Optional[int] = None, job_title: str = "", job_description: str = "", count: int = 8, round_type: str = "general") -> List[dict]:
+        """Generate enterprise-scale interview questions calibrated to a job, domain, and interview round."""
         from app.api.actions import get_job_lang
         from app.services.job_service import JobService
         from app.services.profile_service import ProfileService
@@ -143,25 +143,27 @@ class InterviewService:
                 "job_title": title,
                 "job_description": desc[:6000],
                 "profile_summary": profile_summary,
+                "round_type": (round_type or "general").strip() or "general",
             },
         )
         return result.get("questions", []) if isinstance(result, dict) else []
 
     @staticmethod
-    async def evaluate_answer(question: str, answer: str, job_title: str = "") -> Dict[str, Any]:
-        """Score a practice answer against senior enterprise engineering & leadership criteria."""
+    async def evaluate_answer(question: str, answer: str, job_title: str = "", round_type: str = "general") -> Dict[str, Any]:
+        """Score a practice answer against senior enterprise engineering, top-down precision, and leadership criteria."""
         result = await SkillService.run_skill(
             "interview/evaluate_answer.md",
             {
                 "question": question,
                 "answer": answer,
                 "job_title": job_title,
+                "round_type": (round_type or "general").strip() or "general",
             },
         )
         return result if isinstance(result, dict) else {}
 
     @staticmethod
-    async def simulate_interaction(job_id: int, answer: str, history: List[dict]) -> Dict[str, Any]:
+    async def simulate_interaction(job_id: int, answer: str, history: List[dict], round_type: str = "general") -> Dict[str, Any]:
         """Interactive interview simulation."""
         from app.api.actions import get_job_lang
         from app.services.job_service import JobService
@@ -182,6 +184,7 @@ class InterviewService:
                 "job_description": (job.get('description') or '')[:4000],
                 "profile_summary": profile_summary,
                 "history": history,
-                "answer": answer
+                "answer": answer,
+                "round_type": (round_type or "general").strip() or "general",
             }
         )

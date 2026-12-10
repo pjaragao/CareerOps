@@ -1,23 +1,24 @@
 # PAULO JOSE ARAGAO JR.
 
-**Enterprise AI & LLM Systems Engineer | Financial Modeling & Data | Former CFO**
+**Forward Deployed AI & Enterprise LLM Systems Engineer | Financial Modeling | Former CFO**
 
-Florianopolis, Brazil (UTC-3) | Remote & International Relocation
+Florianopolis, Brazil (UTC-3) | Remote & Relocation Ready (Brazil / International)
 pjaragaojr@gmail.com | +55 00 00000-0000 | [linkedin.com/in/paulojrarj](https://www.linkedin.com/in/paulojrarj) | [github.com/pjaragao](https://github.com/pjaragao)
 
 ---
 
 ## PROFESSIONAL SUMMARY
 
-Engineer and former CFO with 15+ years delivering enterprise technology, financial modeling, and production systems. Designs and operates end-to-end LLM architectures featuring automated evaluation suites, observability, failure-recovery mechanisms, deterministic guardrails, and Multi-LoRA post-training (raising domain strict accuracy from 49% -> 94% on frozen held-out benchmarks with 0% policy violations). Combines enterprise change management -- company-wide ERP rollouts, Microsoft 365 AI accounts-payable automation, and World Bank-financed infrastructure programs -- with hands-on Python, SQL, PostgreSQL, and C++ inference systems.
+Engineer and former CFO with 15+ years delivering enterprise technology, financial modeling, and production automation. Builds autonomous AI agents integrated into real ERPs, email, and messaging channels with custom domain evaluation suites (49% -> 94% strict accuracy), deterministic safety guardrails (0 policy violations across 149 held-out cases), per-call cost observability, and circuit-breaker reliability. Pairs hands-on Python, SQL, PostgreSQL, and TypeScript execution with C-level financial leadership, ERP rollouts, and US$100M+ infrastructure modeling.
 
 ---
 
 ## TECHNICAL SKILLS
 
-- **AI & LLM Systems:** LLM Post-Training (16-bit LoRA, QLoRA, Verifier-Gated RFT, GKD/OPD, DPO, GRPO/RLVR), Dataset Curation & 8-gram Decontamination, Frozen Eval Suites & McNemar Statistical Gating, Multi-LoRA Serving, Prefix KV Caching, Speculative Decoding (MTP), Layer-Looping (`llama.cpp`), Deterministic Guardrails & Post-Validators, MCP Servers, RAG, Multi-Provider Routing, TimesFM, n8n
-- **Data, Modeling & Engineering:** Python (FastAPI, Flask, Pandas, NumPy), SQL, PostgreSQL (PL/pgSQL, pgTAP, RLS, PGMQ), TypeScript (Next.js, React), Docker, CI/CD, Bayesian Hierarchical Modeling & Backtesting, DCF Feasibility & Tariff Modeling, FP&A, Power BI, Excel
-- **Leadership & Enterprise:** Finance Team Leadership, Sienge ERP, Microsoft 365 API, Power Apps, High-Availability IT Infrastructure, Project & Contract Management (US$20-150M investments)
+- **AI Agents & Integration:** Autonomous Agents, Deterministic State Machines, Model Context Protocol (MCP), Idempotent API Wrapping (UUID v5), Safety Guardrails, Context Optimization, HITL Gates, n8n
+- **Evaluation, Reliability & Cost Control:** Custom Domain Evaluation Suites, Trajectory Scoring, Regression Loops, Statistical Gating (McNemar), Circuit Breakers & Watchdogs, Token & Cost Observability, Smart Model Routing, LLM Fine-Tuning (LoRA/QLoRA)
+- **Software & Data Engineering:** Python (FastAPI, Flask, Pandas, NumPy), SQL, PostgreSQL (PL/pgSQL, pgTAP, RLS), TypeScript (Next.js, React), Redis, Docker, GitHub Actions CI/CD, Microsoft 365 & ERP APIs
+- **Finance, Forecasting & BI:** Bayesian Modeling, TimesFM, DCF Feasibility & Tariff Modeling, CAPEX/OPEX Valuation, FP&A, Unit Economics, Power BI, Power Apps
 
 ---
 
@@ -26,21 +27,23 @@ Engineer and former CFO with 15+ years delivering enterprise technology, financi
 ### Applied AI & LLM Systems Engineer - Independent Practice
 **Florianopolis, Brazil (Remote)** | Feb 2026 - Present
 
-- **LLM Post-Training & Statistical Eval Pipeline:** Benchmarked QLoRA, 16-bit LoRA, SFT, DPO, GKD, verifier-gated RFT (`26B-A4B MoE` + `31B` teachers), and custom RLVR/GRPO on decontaminated frozen benchmarks (`S2-Bench100`, `S2-Dev220`, `CetraBench` on live `BEGIN READ ONLY` PostgreSQL transactions), improving strict accuracy from 49% -> 90% (4-bit) and 57% -> 94% (8-bit/FP16) with 100/100 schema validity (`p = 7e-8`).
-- **Multi-LoRA Serving, Prefix Caching & Deterministic Guardrails:** Served 5 domain LoRA adapters with fixed slot affinity (`--no-kv-unified`), Prefix KV Caching (~89s -> 1.3s warm latency), Compact DTOs (-79% tokens; p50 latency 56.3s -> 29.0s), CI/CD-gated MTP speculative decoding (92.6% acceptance on JSON), and post-generation deterministic validators replacing brittle GBNF (0 policy violations across 149 held-out tool-calling cases), protected by circuit breakers and watchdogs.
-- **CentralOps ERP & Bayesian Forecasting:** Built an omnichannel PostgreSQL/Supabase ERP (double-entry ledger, fiscal/NFC-e, 2,000+ pgTAP tests, CI/CD) where agents act exclusively via 16 MCP RPCs under signed short-lived JWTs and `ai.runs` cost/latency telemetry; shipped a calibrated Bayesian election-night model (0.28 pp error from 5% counted; 84% interval coverage; 56 tests).
+- **Autonomous Customer Agent & Safety Guardrails (`CentralOps`):** Shipped a WhatsApp, Instagram, and Telegram agent handling stock checks, quotes, and orders safely via 16 scoped PostgreSQL MCP RPCs under signed JWTs. Deterministic post-generation validators replaced rigid grammar constraints, achieving `0` policy violations across `149` held-out cases.
+- **Enterprise Retail ERP & Operational WhatsApp Assistant:** Built an omnichannel PostgreSQL/Supabase ERP (double-entry ledger, inventory, payroll, fiscal/NFC-e; `2,000+` database tests) and an expanding multi-skill operational WhatsApp assistant interacting directly with ERP RPCs, using `UUID v5` idempotency keys on financial writes (`0` duplicates across `850` messages).
+- **Custom Domain-Specific Evaluation Suites:** Built custom benchmarks from real accounting, support, and tool-calling business cases executed inside live read-only PostgreSQL sandboxes with McNemar gating and failure regression loops, lifting strict accuracy from `49% -> 94%`.
+- **Cost Control, Serving & Reliability:** Halved multi-turn latency via compact tool payloads (`-79%` return tokens), Prefix KV Caching (`~89s -> 1.3s`), and smart model routing with daily USD caps, protected by per-call telemetry, circuit breakers, watchdogs, and ordered fallback chains.
+- **Calibrated Statistical Forecasting:** Shipped a hierarchical Bayesian election-night model calibrated across 2014/2018/2022 runoffs (`0.28 pp` mean error from `5%` counted; `84%` interval coverage).
 
 ### Independent Consultant - Infrastructure Project Finance & Modeling
 **Florianopolis, Brazil** | Feb 2026 - Present
 
-- Advise large Brazilian corporate groups (under NDA) on infrastructure engineering coordination and CAPEX/OPEX financial feasibility modeling (concurrent with AI engineering practice).
+- Lead engineering and economic-financial modeling (CAPEX/OPEX, cash flow, and feasibility) for a **US$100M+ infrastructure project** for a **Top-50 Brazilian corporate group by revenue (under NDA)**, alongside sanitation engineering coordination (concurrent with AI practice).
 
 ### MPB Engineering - Florianopolis, Brazil
 **Infrastructure engineering consultancy (200+ employees)** | May 2008 - Jan 2026
 
 **Finance Director (CFO)** | Feb 2023 - Jan 2026
-- Built a production AI accounts-payable pipeline (Microsoft 365 API intake -> n8n + Docling with multimodal fallback -> LLM constrained to active ERP cost centers -> 100% human queue review -> Sienge ERP API posting + monthly confirmed-example feedback).
-- Led a 5-person finance team, annual budgeting, BI reporting, company-wide Sienge ERP rollout, and a Teams Power Apps + SQL timesheet allocation system.
+- Eliminated manual AP data entry across 3 channels by shipping a production Microsoft 365 API + n8n + Docling pipeline scoped strictly to active ERP cost centers, gated by 100% human review, Sienge ERP API posting, and a monthly feedback loop.
+- Led a 5-person finance team, annual budgeting, BI reporting, company-wide Sienge ERP rollout, and a Teams Power Apps + SQL labor-costing workflow.
 
 **Senior Engineer - Feasibility Modeling, Proposals & Projects** | Aug 2011 - Jan 2023
 - Coordinated the World Bank-financed Lagoas do Norte Program (Feb 2014 - Jul 2019; 312,000 residents, 28 km drainage, 1 MW biogas, BIM across 1,300 ha) and managed 5-7 concurrent contracts (~US$4M/yr supporting US$20-150M investments).

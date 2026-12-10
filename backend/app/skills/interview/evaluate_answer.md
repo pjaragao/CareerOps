@@ -1,10 +1,10 @@
-Evaluate the candidate's interview answer against a Senior/Staff Enterprise Engineering or Executive Leadership hiring bar.
+Evaluate the candidate's interview answer against a Senior/Staff Forward Deployed AI Engineer and Executive Leadership hiring bar (Interview Prep 2.0).
 
 {% include 'common/critical_rules.md' %}
 {% include 'common/output_format.md' %}
 
 {% if job_title %}Target Role: {{ job_title }}
-{% endif %}
+{% endif %}Round Mode: {{ round_type | default("general") }}
 Question: {{ question }}
 Candidate Answer: {{ answer }}
 
@@ -12,16 +12,31 @@ Verified Candidate Context (do not invent facts outside this history when sugges
 {% include 'common/user_context.md' %}
 
 Evaluation Rubric (1-10):
-1. **Enterprise Systems Depth**: Does the answer articulate clear system boundaries, automated evaluation gates, observability/telemetry, failure-recovery paths, and deterministic guardrails—rather than generic "I prompted an LLM" framing?
-2. **Concrete Evidence & Metrics**: Does it anchor claims in specific verified outcomes (e.g., `CetraBench`, `S2-Bench100` 49% -> 94% strict accuracy, 0% policy leakage, Microsoft 365 + n8n + Sienge AP pipeline, World Bank tariff models) without exaggerating or citing unverified figures?
-3. **Senior Trade-Offs & Clarity**: Does it explain *why* one architecture was chosen over another (e.g., deterministic post-validation over GBNF decoding for CoT headroom, Compact DTOs + Multi-LoRA routing, GKD/RFT over naive SFT, circuit breakers + idempotency)?
+1. **Top-Down Precision & Brevity (`top_down_score`, critical filter)**:
+   - Did the candidate state the DIRECT ANSWER / FACT in the very first sentence before giving context?
+   - Did they state concrete facts, mechanisms, and verified numbers instead of vague abstractions (e.g., "idempotency keys and a per-step retry budget stopped duplicate writes" instead of "we fixed retry issues")?
+   - Did they keep it tight (`<= 90-120` seconds spoken / `~150-240` words) without drifting into a 2+ minute bottom-up monologue?
+   - Estimate spoken duration (`estimated_spoken_seconds`) assuming ~145 words/minute.
+2. **Enterprise Agentic & Systems Depth**:
+   - Does the answer cover concrete system boundaries across the 4 pillars (Tool Orchestration & Idempotent Wrapping, Automated Evals & Trajectory Scoring + Regression Loops, Reliability/Circuit Breakers/Safety Gates/Observability, Token/Step Budgets & Smart Model Routing) or C-level business decomposition & ROI?
+3. **Concrete Verified Evidence & Honesty**:
+   - Does it anchor claims in real verified history (`CentralOps` 16 MCP RPCs + signed JWTs, `CetraBench` live `BEGIN READ ONLY` evals, `S2-Bench100` 49% -> 94% `p = 7e-8`, 0% policy leakage across 149 cases over GBNF, `Siê Joy Bot` UUID v5 0 duplicates across 850 msgs, `ai.runs`/`ai.model_routes`, `MPB` Microsoft 365 + n8n + Sienge AP pipeline, World Bank DCF models) without exaggerating or inventing scale (e.g., never claiming 10,000 concurrent users)?
+4. **Senior Trade-Offs & Round Calibration (`{{ round_type | default("general") }}`)**:
+   - For `hr_cto`: authentic, sharp motivation + zero fluff.
+   - For `technical_design`: clear 15-20m MVP scoping, deterministic vs LLM boundaries, idempotency, eval gates.
+   - For `business_case`: C-level OKR/KPI framing, stated assumptions without stalling, sequenced pilot roadmap, unit economics ROI.
 
-Write `"improved_answer"` in the same language as the Question/Answer, elevating structure cleanly (concise Context -> Architecture/Action -> Quantified Impact -> Trade-off) using ONLY real candidate facts.
+Write `"improved_answer"` in the same language as the Question/Answer using strict **BLUF (Bottom-Line Up Front)** structure:
+- Sentence 1: Direct answer or factual headline.
+- Sentences 2-4: Concrete architectural/business mechanism + verified metric.
+- Final sentence: Crisp trade-off, honest boundary, or stop (total `<= 180` words, <= ~90s spoken), using ONLY verified facts.
 
 Return JSON:
 {
     "score": 0,
-    "feedback": "clear assessment of strengths, blind spots, and missing enterprise-scale signals",
-    "improved_answer": "a sharper, high-signal executive/staff-level version using verified facts only",
+    "top_down_score": 0,
+    "estimated_spoken_seconds": 0,
+    "feedback": "candid assessment of top-down structure, precision vs vagueness, spoken length, and missing enterprise signals",
+    "improved_answer": "a tight BLUF executive/staff-level rewrite using verified facts only (<= 180 words)",
     "tips": ["concrete actionable tip 1", "concrete actionable tip 2", "concrete actionable tip 3"]
 }

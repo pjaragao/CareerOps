@@ -5,6 +5,22 @@ import { Plus, Wand2, Trash2, CheckCircle, X, MessageSquare } from 'lucide-react
 type StarPart = 'situation' | 'task' | 'action' | 'result';
 const STAR_PARTS: StarPart[] = ['situation', 'task', 'action', 'result'];
 
+const FDE_ENTERPRISE_PRESET_ROLE = 'Forward Deployed Engineer (Enterprise AI Agents)';
+const FDE_ENTERPRISE_PRESET_JD = [
+  'Top-down, factual, concise communication (< 2 min answers; state the answer first, then relevant context).',
+  '1) Tool Orchestration & System Integration: Deterministic state machines/routing, resilient idempotent API wrapping, context hygiene.',
+  '2) Evaluating Agent Behavior (Evals): Automated pipelines replacing vibe checks, trajectory scoring, production failure-to-regression loops.',
+  '3) Ensuring Reliability at Scale: Circuit breakers/error isolation + HITL escalation, deterministic safety gates before DB writes, end-to-end observability.',
+  '4) Modeling Costs & Unit Economics: Token/step budgeting, smart model routing by complexity, cost-per-resolved-task ROI + C-level business decomposition & 15-20 min MVP scoping.',
+].join('\n');
+
+const ROUND_MODES = [
+  { value: 'general', label: 'All-Round Enterprise' },
+  { value: 'hr_cto', label: 'HR / CTO Motivation (Top-Down)' },
+  { value: 'technical_design', label: 'Technical & Agentic Design (12 Pillars + MVP)' },
+  { value: 'business_case', label: 'Business Decomposition (C-Level Case)' },
+];
+
 const InterviewPage = () => {
   const [stories, setStories] = useState<STARStory[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -14,6 +30,7 @@ const InterviewPage = () => {
   const [showPractice, setShowPractice] = useState(false);
   const [practiceRole, setPracticeRole] = useState('Senior AI Systems & LLM Platform Engineer');
   const [practiceJD, setPracticeJD] = useState('');
+  const [roundType, setRoundType] = useState('general');
   const [questions, setQuestions] = useState<InterviewQuestion[]>([]);
   const [selectedQuestion, setSelectedQuestion] = useState('');
   const [practiceAnswer, setPracticeAnswer] = useState('');
@@ -21,11 +38,17 @@ const InterviewPage = () => {
   const [isLoadingQ, setIsLoadingQ] = useState(false);
   const [isEvaluating, setIsEvaluating] = useState(false);
 
+  const handleApplyFdePreset = () => {
+    setPracticeRole(FDE_ENTERPRISE_PRESET_ROLE);
+    setPracticeJD(FDE_ENTERPRISE_PRESET_JD);
+    setEvaluation(null);
+  };
+
   const handleGenerateQuestions = async () => {
     setIsLoadingQ(true);
     setEvaluation(null);
     try {
-      const qs = await interviewService.generateQuestions({ job_title: practiceRole, job_description: practiceJD, count: 6 });
+      const qs = await interviewService.generateQuestions({ job_title: practiceRole, job_description: practiceJD, count: 6, round_type: roundType });
       setQuestions(qs);
       if (qs.length && !selectedQuestion) setSelectedQuestion(qs[0].text);
     } catch {
@@ -39,7 +62,7 @@ const InterviewPage = () => {
     if (!selectedQuestion.trim() || !practiceAnswer.trim()) return;
     setIsEvaluating(true);
     try {
-      const res = await interviewService.evaluateAnswer({ question: selectedQuestion, answer: practiceAnswer, job_title: practiceRole });
+      const res = await interviewService.evaluateAnswer({ question: selectedQuestion, answer: practiceAnswer, job_title: practiceRole, round_type: roundType });
       setEvaluation(res);
     } catch {
       alert('Failed to evaluate answer');
@@ -122,6 +145,20 @@ const InterviewPage = () => {
             <button className="btn btn-secondary" style={{ padding: '4px 8px' }} onClick={() => setShowPractice(false)}><X size={16} /></button>
           </div>
           <div style={{ display: 'grid', gap: '0.8rem' }}>
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
+              <select
+                value={roundType}
+                onChange={e => setRoundType(e.target.value)}
+                style={{ flex: '1 1 260px', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border)', background: 'rgba(0,0,0,0.25)', color: '#fff' }}
+              >
+                {ROUND_MODES.map(mode => (
+                  <option key={mode.value} value={mode.value}>{mode.label}</option>
+                ))}
+              </select>
+              <button type="button" className="btn btn-secondary" onClick={handleApplyFdePreset}>
+                FDE Enterprise Agents Preset
+              </button>
+            </div>
             <input placeholder="Target role (e.g., Staff AI Engineer — Evals & Guardrails)" value={practiceRole} onChange={e => setPracticeRole(e.target.value)} />
             <textarea
               placeholder="Optional job description or key technical requirements..."
@@ -156,23 +193,35 @@ const InterviewPage = () => {
               style={{ height: '64px', marginTop: '0.5rem' }}
             />
             <textarea
-              placeholder="Draft your STAR+R answer highlighting automated evals, observability, failure recovery, deterministic guardrails, and verified metrics..."
+              placeholder="Draft your Top-Down (BLUF) answer: state the direct answer in sentence 1, then concrete mechanisms/metrics (evals, guardrails, idempotency, observability, routing) in <= 90-120s..."
               value={practiceAnswer}
               onChange={e => setPracticeAnswer(e.target.value)}
               style={{ height: '130px' }}
             />
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
               <button className="btn btn-primary" onClick={handleEvaluateAnswer} disabled={isEvaluating || !selectedQuestion.trim() || !practiceAnswer.trim()}>
-                {isEvaluating ? 'Evaluating...' : 'Evaluate Answer (Enterprise Bar)'}
+                {isEvaluating ? 'Evaluating...' : 'Evaluate Answer (Enterprise 2.0 Bar)'}
               </button>
             </div>
             {evaluation && (
               <div style={{ padding: '1rem', borderRadius: 10, border: '1px solid var(--border)', background: 'rgba(255,255,255,0.03)', display: 'grid', gap: '0.75rem' }}>
-                <div style={{ fontWeight: 700, fontSize: '1.05rem', color: evaluation.score >= 7 ? '#22c55e' : '#fdcb6e' }}>
-                  Score: {evaluation.score} / 10
+                <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                  <div style={{ fontWeight: 700, fontSize: '1.05rem', color: evaluation.score >= 7 ? '#22c55e' : '#fdcb6e' }}>
+                    Score: {evaluation.score} / 10
+                  </div>
+                  {typeof evaluation.top_down_score === 'number' && (
+                    <span style={{ fontSize: '0.8rem', padding: '2px 8px', borderRadius: 6, background: 'rgba(108, 99, 255, 0.18)', border: '1px solid rgba(108, 99, 255, 0.35)' }}>
+                      Top-Down Score: {evaluation.top_down_score} / 10
+                    </span>
+                  )}
+                  {typeof evaluation.estimated_spoken_seconds === 'number' && evaluation.estimated_spoken_seconds > 0 && (
+                    <span style={{ fontSize: '0.8rem', padding: '2px 8px', borderRadius: 6, background: evaluation.estimated_spoken_seconds <= 120 ? 'rgba(34, 197, 94, 0.15)' : 'rgba(253, 203, 110, 0.15)', border: '1px solid var(--border)' }}>
+                      ~{evaluation.estimated_spoken_seconds}s spoken
+                    </span>
+                  )}
                 </div>
                 <div><strong>Feedback:</strong> {evaluation.feedback}</div>
-                <div><strong>Enterprise-Grade Rewrite:</strong><p style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{evaluation.improved_answer}</p></div>
+                <div><strong>Top-Down Enterprise Rewrite:</strong><p style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{evaluation.improved_answer}</p></div>
                 {evaluation.tips?.length > 0 && (
                   <ul style={{ margin: '0 0 0 1.2rem' }}>{evaluation.tips.map((t, i) => <li key={i}>{t}</li>)}</ul>
                 )}
