@@ -71,3 +71,13 @@ tools:
     enabled: "off"
 timezone: America/Sao_Paulo
 
+
+# Webapp (painel do Hermes 1.0): só na rede interna; o lolo o mostra como conexão salva.
+webapp:
+  enabled: true
+  host: 0.0.0.0
+  port: 9120
+
+# Um processo serve os dois perfis: default (texto) e agent (data/profiles/agent, API em /p/agent).
+gateway:
+  multiplex_profiles: true

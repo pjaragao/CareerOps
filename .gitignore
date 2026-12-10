@@ -80,3 +80,7 @@ config/settings.json
 # Hermes do CareerOps: dados vivos e segredos
 hermes/data/
 hermes/agent-data/
+
+# local backups of compose files
+*.bak-*
+*.pre-v1-*

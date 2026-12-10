@@ -1,9 +1,11 @@
-# Hermes do CareerOps (2026-12-09): o motor de IA da busca e do agente de candidaturas, fora do Lolo.
-#   careerops-ai     texto (triagem, elegibilidade, mensagens, CAPTCHA), sem ferramentas  → 127.0.0.1:8663
-#   careerops-agent  agente de formulários (runner, POST /v1/runs), ferramentas da bridge  → 127.0.0.1:8664
-# Preparar: ./setup.sh (copia configs e cria os .env); cada um tem o próprio login da Nous (ver setup.sh).
+# Hermes do CareerOps: o motor de IA da busca e do agente de candidaturas, fora do Lolo.
+# Um só contêiner com dois perfis (gateway.multiplex_profiles, 2026-12-10; antes eram 2 contêineres, ~270 MB a mais):
+#   perfil default  texto (triagem, elegibilidade, mensagens, CAPTCHA), sem ferramentas  → http://127.0.0.1:8663
+#   perfil agent    agente de formulários (runner, POST /v1/runs), ferramentas da bridge  → http://127.0.0.1:8663/p/agent
+#                   (data/profiles/agent: config.agent.yaml, .env com a própria API_SERVER_KEY, login Nous próprio)
+# Preparar: ./setup.sh (copia configs e cria os .env); cada perfil tem o próprio login da Nous (ver setup.sh).
 x-hermes: &hermes
-  image: nousresearch/hermes-agent@sha256:9c5561579f3ffdf333401797094ac3a743738d6c25d40f4331c7bf77b694238d
+  image: nousresearch/hermes-agent@sha256:0e964bd756f03328d591d12e5457259fdc494f014defc800dfe36798f9d392a8
   restart: unless-stopped
   command: gateway run
   environment:
@@ -41,19 +43,8 @@ services:
       - ./data:/opt/data
     ports:
       - "127.0.0.1:8663:8642"
-    mem_limit: 512m
-    memswap_limit: 768m
-
-  careerops-agent:
-    <<: *hermes
-    container_name: careerops-agent
-    env_file: ./agent-data/.env
-    volumes:
-      - ./agent-data:/opt/data
-    ports:
-      - "127.0.0.1:8664:8642"
-    mem_limit: 768m
-    memswap_limit: 1g
+    mem_limit: 1g
+    memswap_limit: 1280m
 
 networks:
   services_internal:
