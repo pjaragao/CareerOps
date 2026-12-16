@@ -64,3 +64,23 @@ def test_the_pdf_has_clickable_links_and_a_title():
     import pypdf
     assert pypdf.PdfReader(io.BytesIO(pdf)).metadata.get("/Title") == "Me - Resume"
     assert [i for i in cr.ats_issues(cf.normalize(RAW, LINK, personal=PERSONAL), pdf, True) if i["severity"] == "critical"] == []
+
+
+def test_the_pdf_preserves_top_to_bottom_reading_order_for_ats():
+    """ATS parsers must capture single-column resume sections strictly in top-to-bottom order."""
+    ordered = (
+        "# PAULO ARAGAO\n\n**Forward Deployed AI Engineer**\n\n"
+        "me@example.com | +55 48 91234-5678 | linkedin.com/in/me | github.com/me\n\n"
+        "## PROFESSIONAL SUMMARY\nEnd-to-end agentic systems.\n\n"
+        "## PROFESSIONAL EXPERIENCE\n- Built MCP guardrails with 0 violations across 149 cases.\n\n"
+        "## TECHNICAL SKILLS\n- Python, FastAPI, PostgreSQL\n\n"
+        "## EDUCATION\n- B.Eng., Engineering\n"
+    )
+    pdf = cr.render_pdf(cf.normalize(ordered, LINK, personal=PERSONAL))
+    if pdf is None:
+        return
+    text, _ = cr.pdf_text(pdf)
+    markers = ["PAULO ARAGAO", "PROFESSIONAL SUMMARY", "PROFESSIONAL EXPERIENCE", "TECHNICAL SKILLS", "EDUCATION"]
+    positions = [text.find(m) for m in markers]
+    assert all(p >= 0 for p in positions), f"Missing markers in extracted PDF text: {positions}"
+    assert positions == sorted(positions), f"Out-of-order ATS extraction: {list(zip(markers, positions))}"

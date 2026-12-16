@@ -21,7 +21,8 @@ Question Design Rules (tailor to `round_type = "{{ round_type | default("general
   - **Unit Economics**: token/step budgeting, smart model routing by task complexity, cost-per-resolved-task ROI, and 15-20 min MVP scoping to ship ASAP.
 - If `round_type == "business_case"`: Focus on C-level business decomposition cases: turning vague executive goals into KPIs/OKRs, proposing smart assumptions without blocking on missing data, deciding agentic vs deterministic workflows, scoping an MVP-first sequenced pilot roadmap, and modeling P&L unit economics / ROI.
 - If `round_type == "agentic_deep_dive"` or `round_type == "general"` (default): Mix all 4 areas above (Tool Orchestration, Evals, Reliability/Observability, Unit Economics) plus C-level business decomposition and top-down motivation/scale-honesty probes.
-- Keep questions crisp and direct so the candidate must practice answering Top-Down in <= 90-120 seconds.
+- Include at least one **Seniority Tradeoff Probe (IC4+ vs IC3 test)** where the interviewer presents a constraint-heavy choice (e.g., an already-chosen tool or architecture) and forces the candidate to answer **Yes/No first**, name the dependencies, defend the tradeoff, and state when the alternative wins.
+- Keep questions crisp and direct so the candidate must practice answering **Catch -> Answer -> Stop** in <= 90-120 seconds.
 
 Return JSON:
 {
